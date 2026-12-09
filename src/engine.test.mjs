@@ -8,8 +8,37 @@ test('elimination ends player match and cannot advance again',()=>{const g=blank
 test('simulated matches preserve health, surviving positions and unique occupancy',()=>{for(let n=0;n<60;n++){const g=createGame();while(!g.over&&g.round<40){resolve(g,aiMove(g,0),'hard');for(const p of g.players){assert.ok(p.hp>=0&&p.hp<=100);if(p.hp>0)assert.ok(p.x>=0&&p.x<15&&p.y>=0&&p.y<5);}const occupied=g.players.filter(p=>p.hp>0).map(p=>p.x+15*p.y);assert.equal(new Set(occupied).size,occupied.length);}assert.ok(g.round<=40);}});
 test('jump buff expands move radius',()=>{const g=blank();const p=g.players[0];p.x=7;assert.equal(moves(p).length,25);p.jump=3;assert.equal(moves(p).length,35);});
 test('Super Jelly restores full health',()=>{const g=blank();g.players[0].hp=5;g.board[1][2]='super';resolve(g,{x:2,y:2},'easy',()=>0);assert.equal(g.players[0].hp,100);});
-test('handbag is stored then attacks on next turn',()=>{const g=blank();g.board[1][2]='handbag';resolve(g,{x:2,y:2},'easy',()=>0);assert.equal(g.players[0].handbag,3);assert.equal(g.players[1].hp,100);g.board=g.board.map(r=>r.map(()=> 'empty'));resolve(g,{x:2,y:2},'easy',()=>0);assert.equal(g.players[0].handbag,2);assert.ok(g.players[1].hp<=100);});
+test('Handbag starts next turn, deals 30 damage for three turns, then expires',()=>{
+ const g=blank();g.players[1].x=3;g.players.forEach(p=>p.frozen=1);g.board[1][2]='handbag';
+ resolve(g,{x:2,y:2},'easy',()=>0);
+ assert.equal(g.players[0].handbag,3);assert.equal(g.players[1].hp,100);
+ for(const [charges,hp] of [[2,70],[1,40],[0,10],[0,10]]){
+  g.board=g.board.map(r=>r.map(()=>'empty'));g.players.forEach(p=>p.frozen=1);
+  resolve(g,{x:2,y:2},'easy',()=>0);
+  assert.equal(g.players[0].handbag,charges);assert.equal(g.players[1].hp,hp);
+  assert.equal(g.players[2].hp,100);
+ }
+});
+test('Handbags skip invisible rivals until invisibility expires',()=>{
+ const g=blank();g.players[0].handbag=3;Object.assign(g.players[1],{x:3,invisible:1});g.players.forEach(p=>p.frozen=1);
+ resolve(g,{x:2,y:2},'easy',()=>0);
+ assert.equal(g.players[1].hp,100);assert.equal(g.players[1].invisible,0);
+ g.players.forEach(p=>p.frozen=1);resolve(g,{x:2,y:2},'easy',()=>0);
+ assert.equal(g.players[1].hp,70);
+});
 test('Freeze holds rivals in place for one jump and expires',()=>{const g=blank();g.board[1][2]='freeze';resolve(g,{x:2,y:2},'easy',()=>0);const rival=g.players[1],pos={x:rival.x,y:rival.y};assert.deepEqual(moves(rival),[pos]);g.board=g.board.map(r=>r.map(()=> 'empty'));resolve(g,{x:2,y:2},'easy',()=>0);assert.deepEqual({x:rival.x,y:rival.y},pos);assert.equal(rival.frozen,0);assert.ok(moves(rival).length>1);});
-test('Invisible blocks targeting but not nuke area damage',()=>{const g=blank();for(const p of g.players.slice(1))p.invisible=3;g.board[1][2]='air';resolve(g,{x:2,y:2},'easy',()=>0);assert.ok(g.players.slice(1).every(p=>p.hp===100));g.board=g.board.map(r=>r.map(()=> 'empty'));g.players.slice(1).forEach(p=>p.frozen=1);g.board[1][2]='nuke';resolve(g,{x:2,y:2},'easy',()=>0);assert.ok(g.players.slice(1).every(p=>p.hp===70));});
+test('Air Strike hits visible targets, skips invisible targets; nuke still hits them',()=>{
+ for(const invisible of [0,3]){
+  const g=blank();Object.assign(g.players[1],{x:0,y:0,invisible});g.players.forEach(p=>p.frozen=1);g.board[1][2]='air';
+  resolve(g,{x:2,y:2},'easy',()=>0);
+  assert.equal(g.players[1].hp,invisible?100:0);
+  assert.equal(g.players[2].hp,100);
+  if(invisible){
+   g.board=g.board.map(r=>r.map(()=>'empty'));g.players.forEach(p=>p.frozen=1);g.board[1][2]='nuke';
+   resolve(g,{x:2,y:2},'easy',()=>0);
+   assert.equal(g.players[1].hp,70);assert.equal(g.players[1].invisible,0);
+  }
+ }
+});
 test('De-Bonus removes existing buffs',()=>{const g=blank();Object.assign(g.players[1],{shield:3,invisible:3,rage:3,jump:4});g.board[1][2]='cleanse';resolve(g,{x:2,y:2},'easy',()=>0);for(const k of ['shield','invisible','rage','jump'])assert.equal(g.players[1][k],0);});
 test('Random Drop damages rivals near the selected random key',()=>{const g=blank();g.players[1].x=0;g.players[1].y=0;g.players[1].frozen=1;g.board[1][2]='drop';resolve(g,{x:2,y:2},'easy',()=>0);assert.equal(g.players[1].hp,75);});

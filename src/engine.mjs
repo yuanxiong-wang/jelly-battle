@@ -24,7 +24,7 @@ g.landings=g.players.map(p=>({x:p.x,y:p.y}));
 const hit=(p,n)=>{if(p.hp<=0)return;if(p.shield){g.events.push(`${p.name}'s shield blocked the hit.`);return;}p.hp=Math.max(0,p.hp-n);p.invisible=0;g.events.push(`${p.name} −${n} HP`);};
 // Previously collected handbags fire before new landing effects.
 const bags=[];
-for(const p of g.players){if(p.hp<=0||!p.handbag)continue;for(const q of g.players)if(q!==p&&q.hp>0&&Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y))<=1)bags.push([q,30*(p.rage?2:1)]);p.handbag--;}
+for(const p of g.players){if(p.hp<=0||!p.handbag)continue;for(const q of g.players)if(q!==p&&q.hp>0&&!q.invisible&&Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y))<=1)bags.push([q,30*(p.rage?2:1)]);p.handbag--;}
 for(const [q,n] of bags)hit(q,n);
 for(const p of g.players){p.shield=Math.max(0,p.shield-1);p.jump=Math.max(0,p.jump-1);p.rage=Math.max(0,p.rage-1);p.invisible=Math.max(0,p.invisible-1);p.frozen=Math.max(0,p.frozen-1);}
 // Teleports resolve before new defensive tiles and queued attacks.

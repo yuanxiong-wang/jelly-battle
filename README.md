@@ -35,7 +35,7 @@ npm run dev
 Open http://127.0.0.1:4173.
 
 ```sh
-npm test       # Gameplay engine tests
+npm test       # Gameplay and UI regression tests
 npm run build # Write deployable browser assets to dist/
 ```
 
@@ -60,6 +60,7 @@ The build publishes only `index.html`, `src/app.mjs`, `src/engine.mjs`, and `src
 - `src/app.mjs` — rendering, jump animation and controls
 - `src/style.css` — responsive interface
 - `src/engine.test.mjs` — engine checks
+- `src/app.test.mjs` — help, pause and keyboard regression checks
 - `scripts/build.mjs` — static asset packaging
 - `server.mjs` — local preview server
 
