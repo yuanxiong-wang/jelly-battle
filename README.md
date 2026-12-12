@@ -22,7 +22,7 @@ You are blue. Outlast three AI opponents on a 15 × 5 keyboard arena. Choose a k
 | Red — traps | Mines |
 | Green — healing | Health recovery, Super Jelly (full health) |
 
-See [the rules reference](docs/rules.md) for damage, durations, resolution order and implementation assumptions. Some original mechanics remain unverified; this remake does not claim exact source-code equivalence.
+Rules follow the [Flash Gaming Wiki](https://flashgaming.fandom.com/wiki/Jelly_Battle). See [the rules reference](docs/rules.md) for damage, durations, resolution order and implementation assumptions. Some original mechanics remain unverified; this remake does not claim exact source-code equivalence.
 
 ## Run locally
 

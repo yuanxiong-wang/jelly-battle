@@ -9,6 +9,31 @@ if(focusedKey){const {x,y}=selection||focusedKey.dataset;$('#board').querySelect
 function beep(f=440){if(!sound)return;audio??=new AudioContext();audio.resume();const o=audio.createOscillator(),v=audio.createGain();o.connect(v);v.connect(audio.destination);o.frequency.value=f;v.gain.setValueAtTime(.06,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.15);o.start();o.stop(audio.currentTime+.15);}
 function start(){g=createGame();running=true;paused=false;busy=false;selection=null;time=turnSeconds($('#difficulty').value);$('#overlay').hidden=true;$('#pause').disabled=false;$('#pause').textContent='Ⅱ';$('#difficulty').disabled=true;$('#hint').textContent='Select a key · Space to jump early';$('#status').textContent=`Choose your landing · ${Math.ceil(time)}s`;$('#timebar').style.width='100%';render();beep();}
 function finish(){let points=0;try{points=Number(localStorage.getItem('jelly-points'))||0;if(g.winner==='You'){points+=100;localStorage.setItem('jelly-points',String(points));}}catch{}$('#hint').textContent=`${rankFor(points)} · ${points} local points (+100 per win)`;running=false;$('#pause').disabled=true;$('#difficulty').disabled=false;$('#overlay').innerHTML=`<div class="splash"><div class="splash-jellies">${jelly(g.winner==='You'?0:1)}</div><p class="eyebrow">BATTLE COMPLETE · ${g.round-1} ROUNDS</p><h2>${g.winner==='You'?'You’re the <em>last jelly!</em>':g.winner===null?'A squishy <em>stalemate.</em>':'You’ve been <em>outbounced.</em>'}</h2><p>${g.winner==='You'?'A little strategy goes a long way.':'Try again. Keep an eye on the row above your landing.'}</p><button id="again" class="primary">PLAY AGAIN ↗</button></div>`;$('#overlay').hidden=false;$('#again').onclick=start;render();}
+async function animateActions(effects){
+ if(!effects?.length)return;
+ const board=$('#board'),layer=document.createElement('div');
+ layer.className='action-layer';layer.setAttribute('aria-hidden','true');board.append(layer);
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const animations=[];let phase=0;
+ for(const effect of effects||[]){
+  const key=board.querySelector(`[data-x="${effect.x}"][data-y="${effect.y}"]`);if(!key)continue;
+  if(effect.type!=='hit')phase++;
+  const x=key.offsetLeft+key.offsetWidth/2,y=key.offsetTop+key.offsetHeight/2;
+  const node=document.createElement('div');node.className=`action-effect action-${effect.type}`;
+  node.style.setProperty('--cx',`${x}px`);node.style.setProperty('--cy',`${y}px`);
+  node.style.setProperty('--reach-x',`${key.offsetWidth*1.5+7}px`);node.style.setProperty('--reach-y',`${key.offsetHeight*1.5+7}px`);
+  if(effect.type==='laser')node.innerHTML='<i class="beam horizontal"></i><i class="beam vertical"></i>';
+  else if(effect.type==='handbag')node.innerHTML='<i class="swing-trail"></i><i class="swing-arm"><svg viewBox="0 0 48 48"><path d="M15 17V12a9 9 0 0 1 18 0v5M7 17h34l-3 26H10Z" fill="#ff9ae6" stroke="#fff2fb" stroke-width="3"/></svg></i>';
+  else if(effect.type==='hit')node.textContent=effect.blocked?'BLOCK':`−${effect.damage}`;
+  else if(effect.type==='drop')node.textContent=['▰','▣','♬'][effect.object];
+  layer.append(node);
+  const delay=reduced?0:Math.min(phase*95,1200),duration=reduced?100:650;
+  const frames=effect.type==='hit'?[{opacity:0,transform:'translateY(0)'},{opacity:1,offset:.2},{opacity:0,transform:'translateY(-45px)'}]:[{opacity:0},{opacity:1,offset:.15},{opacity:1,offset:.65},{opacity:0}];
+  animations.push(node.animate(frames,{delay,duration,fill:'both'}).finished);
+  if(effect.type==='handbag'&&!reduced)animations.push(node.querySelector('.swing-arm').animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{delay,duration:600,fill:'both',easing:'linear'}).finished);
+ }
+ await Promise.all(animations);layer.remove();
+}
 function jump(){
   if(!running||paused||busy)return;
   busy=true;
@@ -43,10 +68,12 @@ function jump(){
       key.querySelector('.symbol').textContent=tiles[t][0];
     });
   },duration/2);
-  setTimeout(()=>{
-    g=next;selection=null;board.classList.remove('jumping');busy=false;time=turnSeconds($('#difficulty').value);
+  setTimeout(async()=>{
+    g=next;selection=null;board.classList.remove('jumping');time=turnSeconds($('#difficulty').value);
     $('#hint').textContent=g.events.join(' · ');$('#hint').title=g.events.join('\n');
     render();
+    $('#status').textContent='Actions resolving…';
+    await animateActions(g.effects);busy=false;render();
     if(g.over)finish();else $('#status').textContent=paused?'Paused — take your time':`Choose your landing · ${Math.ceil(time)}s`;
   },duration);
 }

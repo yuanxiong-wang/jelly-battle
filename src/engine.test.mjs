@@ -19,26 +19,20 @@ test('Handbag starts next turn, deals 30 damage for three turns, then expires',(
   assert.equal(g.players[2].hp,100);
  }
 });
-test('Handbags skip invisible rivals until invisibility expires',()=>{
+test('Handbags damage invisible rivals in range and reveal them',()=>{
  const g=blank();g.players[0].handbag=3;Object.assign(g.players[1],{x:3,invisible:1});g.players.forEach(p=>p.frozen=1);
  resolve(g,{x:2,y:2},'easy',()=>0);
- assert.equal(g.players[1].hp,100);assert.equal(g.players[1].invisible,0);
+ assert.equal(g.players[1].hp,70);assert.equal(g.players[1].invisible,0);
  g.players.forEach(p=>p.frozen=1);resolve(g,{x:2,y:2},'easy',()=>0);
- assert.equal(g.players[1].hp,70);
+ assert.equal(g.players[1].hp,40);
 });
 test('Freeze holds rivals in place for one jump and expires',()=>{const g=blank();g.board[1][2]='freeze';resolve(g,{x:2,y:2},'easy',()=>0);const rival=g.players[1],pos={x:rival.x,y:rival.y};assert.deepEqual(moves(rival),[pos]);g.board=g.board.map(r=>r.map(()=> 'empty'));resolve(g,{x:2,y:2},'easy',()=>0);assert.deepEqual({x:rival.x,y:rival.y},pos);assert.equal(rival.frozen,0);assert.ok(moves(rival).length>1);});
-test('Air Strike hits visible targets, skips invisible targets; nuke still hits them',()=>{
- for(const invisible of [0,3]){
-  const g=blank();Object.assign(g.players[1],{x:0,y:0,invisible});g.players.forEach(p=>p.frozen=1);g.board[1][2]='air';
-  resolve(g,{x:2,y:2},'easy',()=>0);
-  assert.equal(g.players[1].hp,invisible?100:0);
-  assert.equal(g.players[2].hp,100);
-  if(invisible){
-   g.board=g.board.map(r=>r.map(()=>'empty'));g.players.forEach(p=>p.frozen=1);g.board[1][2]='nuke';
-   resolve(g,{x:2,y:2},'easy',()=>0);
-   assert.equal(g.players[1].hp,70);assert.equal(g.players[1].invisible,0);
-  }
- }
+test('Air Strike bombs damage opponents on their keys, including invisible rivals',()=>{
+ for(const invisible of [0,3]){const g=blank();Object.assign(g.players[1],{x:0,y:0,invisible});g.players.forEach(p=>p.frozen=1);g.board[1][2]='air';resolve(g,{x:2,y:2},'easy',()=>0);assert.equal(g.players[1].hp,0);assert.equal(g.players[1].invisible,0);assert.equal(g.players[2].hp,100);}
 });
 test('De-Bonus removes existing buffs',()=>{const g=blank();Object.assign(g.players[1],{shield:3,invisible:3,rage:3,jump:4});g.board[1][2]='cleanse';resolve(g,{x:2,y:2},'easy',()=>0);for(const k of ['shield','invisible','rage','jump'])assert.equal(g.players[1][k],0);});
-test('Random Drop damages rivals near the selected random key',()=>{const g=blank();g.players[1].x=0;g.players[1].y=0;g.players[1].frozen=1;g.board[1][2]='drop';resolve(g,{x:2,y:2},'easy',()=>0);assert.equal(g.players[1].hp,75);});
+test('Random Drop damages the selected opponent',()=>{const g=blank();g.players[1].x=0;g.players[1].y=0;g.players[1].frozen=1;g.board[1][2]='drop';resolve(g,{x:2,y:2},'easy',()=>0);assert.equal(g.players[1].hp,75);});
+test('Laser animation records its firing position and actual hits',()=>{const g=blank();g.players.forEach(p=>p.frozen=1);g.players[1].x=2;g.players[1].y=4;g.board[1][2]='laser';resolve(g,{x:2,y:2},'easy',()=>0);assert.ok(g.effects.some(e=>e.type==='laser'&&e.x===2&&e.y===2));assert.ok(g.effects.some(e=>e.type==='hit'&&e.x===2&&e.y===4&&e.damage===25));});
+test('Handbag animation accompanies the area swing and shield blocks',()=>{const g=blank();g.players.forEach(p=>p.frozen=1);g.players[0].handbag=1;Object.assign(g.players[1],{x:3,y:2,shield:2});resolve(g,{x:2,y:2},'easy',()=>0);assert.ok(g.effects.some(e=>e.type==='handbag'&&e.x===2));assert.ok(g.effects.some(e=>e.type==='hit'&&e.x===3&&e.blocked&&e.damage===0));assert.equal(g.players[1].hp,100);});
+test('Shield blocks Jelly Off damage and displacement stays on board',()=>{for(const shield of [0,2]){const g=blank();g.players.forEach(p=>p.frozen=1);Object.assign(g.players[1],{x:2,y:2});g.players[0].shield=shield;resolve(g,{x:2,y:2},'easy',()=>0);assert.equal(g.players[0].hp,shield?100:85);assert.notDeepEqual(g.landings[0],g.landings[1]);assert.ok(g.players.every(p=>p.x>=0&&p.x<15&&p.y>=0&&p.y<5));}});
+test('Random Drop selects an opponent even when all are invisible',()=>{const g=blank();g.players.forEach(p=>p.frozen=1);g.players.slice(1).forEach(p=>p.invisible=3);g.board[1][2]='drop';resolve(g,{x:2,y:2},'easy',()=>0);assert.equal(g.players[0].hp,100);assert.equal(g.players[1].hp,75);assert.equal(g.players[1].invisible,0);});

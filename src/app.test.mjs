@@ -37,7 +37,7 @@ function app(){
  const run=code=>vm.runInContext(code,context);
  run(source);
  run('start();g=createGame(()=>0);g.players.forEach(p=>p.frozen=1);render();');
- return {run,e:s=>elements.get(s),tick:()=>intervals[0](),finishJump:()=>timeouts.splice(0).sort((a,b)=>a.delay-b.delay).forEach(t=>t.fn()),
+ return {run,e:s=>elements.get(s),tick:()=>intervals[0](),finishJump:async()=>{for(const t of timeouts.splice(0).sort((a,b)=>a.delay-b.delay))await t.fn();},
   key(key,focused){
    document.activeElement=focused;
    const event={key,code:key===' '?'Space':key,defaultPrevented:false,preventDefault(){this.defaultPrevented=true;}};
@@ -46,16 +46,16 @@ function app(){
  };
 }
 
-test('help pauses a jump without replacing its sprites, then resumes on close',()=>{
+test('help pauses a jump without replacing its sprites, then resumes on close',async()=>{
  const a=app();a.run('jump()');const sprite=a.e('#board').keys[0];
  a.e('#help').click();assert.equal(a.run('paused'),true);assert.equal(a.e('#board').keys[0],sprite);
- a.finishJump();const time=a.run('time');a.tick();
+ await a.finishJump();const time=a.run('time');a.tick();
  assert.equal(a.run('time'),time);assert.equal(a.e('#status').textContent,'Paused — take your time');
  a.e('#helpdialog').close();a.tick();assert.ok(a.run('time')<time);
 });
 
-test('closing help before the jump ends resumes; an already paused match stays paused',()=>{
- const a=app();a.run('jump()');a.e('#help').click();a.e('#helpdialog').close();a.finishJump();
+test('closing help before the jump ends resumes; an already paused match stays paused',async()=>{
+ const a=app();a.run('jump()');a.e('#help').click();a.e('#helpdialog').close();await a.finishJump();
  assert.equal(a.run('paused'),false);a.e('#pause').click();
  a.e('#help').click();a.e('#helpdialog').close();assert.equal(a.run('paused'),true);
 });
@@ -76,9 +76,9 @@ test('board arrows use the focused key and preserve focus after rendering',()=>{
  a.key('ArrowLeft',a.run('document.activeElement'));assert.equal(a.run('selection.x'),3);
 });
 
-test('Space commits the focused board key; background Space still jumps',()=>{
+test('Space commits the focused board key; background Space still jumps',async()=>{
  const a=app();a.run('g.players[0].frozen=0;render();');
  assert.equal(a.key(' ',a.e('#board').querySelector('[data-x="4"][data-y="2"]')).defaultPrevented,true);
- a.finishJump();assert.equal(a.run('g.players[0].x'),4);
+ await a.finishJump();assert.equal(a.run('g.players[0].x'),4);
  assert.equal(a.key(' ',null).defaultPrevented,true);assert.equal(a.run('busy'),true);
 });
