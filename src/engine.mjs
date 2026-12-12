@@ -10,10 +10,10 @@ export function createGame(rng=Math.random){return {round:1,over:false,winner:nu
 export function moves(p){if(p.frozen)return [{x:p.x,y:p.y}];const a=[],range=p.jump?3:2;for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(Math.abs(x-p.x)<=range&&Math.abs(y-p.y)<=range)a.push({x,y});return a;}
 export function preview(g,pos){return pos.y===0?'unknown':g.board[pos.y-1][pos.x];}
 export function aiMove(g,i,difficulty='medium',rng=Math.random){const p=g.players[i],choices=moves(p);const score=m=>{const t=preview(g,m);let s=({mine:-50,heal:p.hp<80?35:2,super:p.hp<80?50:2,invisible:18,freeze:24,handbag:25,drop:20,shield:18,air:25,nuke:28,laser:16,blast:14,rage:12,jump:8,teleport:2,unknown:0})[t]||0;if(t==='laser')s+=g.players.filter(q=>q.hp>0&&!q.invisible&&q!==p&&q.y===m.y).length*12;return s+rng()*(difficulty==='easy'?100:difficulty==='hard'?8:35);};return choices.map(m=>({...m,score:score(m)})).sort((a,b)=>b.score-a.score)[0];}
-export function resolve(g,target,difficulty='medium',rng=Math.random){if(g.over||!moves(g.players[0]).some(m=>m.x===target.x&&m.y===target.y))return g;
+export function resolve(g,target,difficulty='medium',rng=Math.random,onlineOrders=null){if(g.over||(!onlineOrders&&!moves(g.players[0]).some(m=>m.x===target.x&&m.y===target.y)))return g;
 
 const frozenAtStart=new Set(g.players.filter(p=>p.frozen>0));
-const orders=g.players.map((p,i)=>i===0?target:aiMove(g,i,difficulty,rng));g.events=[];g.effects=[];
+const orders=g.players.map((p,i)=>onlineOrders?onlineOrders[i]:i===0?target:aiMove(g,i,difficulty,rng));g.events=[];g.effects=[];
 
 g.board=[Array.from({length:COLS},()=>randomTile(rng)),...g.board.slice(0,-1)];
 const occupied=new Map();
@@ -49,5 +49,5 @@ for(const {p,t} of actions.sort((a,b)=>(priority[a.t]??-1)-(priority[b.t]??-1)||
  // Resolve in weapon priority order; an eliminated attacker cannot fire later.
  while(attacks.length){const [q,n]=attacks.shift();hit(q,n);}
 }
-g.round++;const alive=g.players.filter(p=>p.hp>0);if(alive.length<=1||g.players[0].hp<=0){g.over=true;g.winner=alive.length===1?alive[0].name:g.players[0].hp<=0?'opponents':null;}
+g.round++;const alive=g.players.filter(p=>p.hp>0);if(alive.length<=1||(!onlineOrders&&g.players[0].hp<=0)){g.over=true;g.winner=alive.length===1?alive[0].name:g.players[0].hp<=0?'opponents':null;}
 if(!g.events.length)g.events.push('Safe landing. Plan your next jump.');return g;}

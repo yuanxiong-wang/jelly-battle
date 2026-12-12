@@ -6,9 +6,10 @@
   "scripts": {
     "dev": "node server.mjs",
     "start": "node server.mjs",
-    "test": "node --test src/*.test.mjs",
+    "test": "node --test src/*.test.mjs worker/*.test.mjs",
     "build": "node scripts/build.mjs",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy",
+    "dev:online": "npm run build && wrangler dev --port 8787"
   },
   "devDependencies": {
     "wrangler": "^4.156.0"

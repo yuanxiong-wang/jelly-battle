@@ -2,15 +2,17 @@ import {createGame,moves,resolve,preview,tiles,tileCategory,tileDetails,turnSeco
 const $=s=>document.querySelector(s),colors=['#54d5ed','#d98ee4','#ffad43','#cedc58'];
 export function jelly(i){const c=colors[i];return `<svg viewBox="0 0 80 100" aria-hidden="true"><defs><radialGradient id="j${i}"><stop stop-color="#ffffff" stop-opacity=".8"/><stop offset=".3" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".65"/></radialGradient></defs><ellipse cx="40" cy="91" rx="25" ry="5" fill="#000" opacity=".22"/><path d="M25 39 Q14 19 29 12 Q44 4 53 19 Q60 29 53 39 Q61 42 67 36 Q78 30 77 40 Q75 48 62 53 Q61 68 54 75 L57 85 Q57 94 48 90 L40 78 L33 89 Q25 94 24 84 L26 73 Q18 67 18 54 Q3 54 4 44 Q6 37 14 43Z" fill="url(#j${i})" stroke="${c}" stroke-width="2"/><ellipse cx="32" cy="23" rx="7" ry="4" fill="white" opacity=".3"/><ellipse cx="35" cy="32" rx="2" ry="3" fill="#163630"/><ellipse cx="47" cy="32" rx="2" ry="3" fill="#163630"/><path d="M37 39 Q42 43 47 38" fill="none" stroke="#163630" stroke-width="2"/></svg>`;}
 let g=createGame(),running=false,paused=false,busy=false,selection=null,time=turnSeconds($('#difficulty').value),sound=false,audio;
+let online=null,onlineRequest=false,onlinePoll=null,onlineLatest=null;
+const localSlot=()=>online?.slot??0;
 const classFor=tileCategory;
 function updateRank(){let points=0;try{points=Math.max(0,Number(localStorage.getItem('jelly-points'))||0);}catch{}const badge=$('#rank');if(badge)badge.textContent=`${rankFor(points)} · ${points} pts`;}
 updateRank();
-function render(){const focusedKey=document.activeElement?.closest('#board .key'),allowed=moves(g.players[0]);$('#board').innerHTML=g.board.map((row,y)=>row.map((t,x)=>{const p=g.players.findIndex(p=>p.hp>0&&p.x===x&&p.y===y),ok=allowed.some(m=>m.x===x&&m.y===y);return `<button class="key ${classFor(t)} ${running&&ok?'reachable':''} ${selection?.x===x&&selection?.y===y?'selected':''}" data-x="${x}" data-y="${y}" aria-label="Column ${x+1}, row ${y+1}: ${tiles[t][1]}. Landing: ${tiles[preview(g,{x,y})]?.[1]||'new random tile'}" ${!running||!ok||busy||paused?'disabled':''}><span class="symbol">${tiles[t][0]}</span>${p>=0?`<span class="jelly ${p===0?'you':''} ${g.players[p].invisible?'invisible':''} ${g.players[p].frozen?'frozen':''} ${g.players[p].shield?'shielded':''} ${g.players[p].rage?'enraged':''} ${g.players[p].jump?'boosted':''}">${jelly(p)}</span>`:''}</button>`;}).join('')).join('');
-$('#players').innerHTML=g.players.map((p,i)=>`<div class="player ${p.hp<=0?'dead':''}" style="--color:${colors[i]}"><div class="avatar">${jelly(i)}</div><div class="name"><span style="color:${colors[i]}">${p.name}</span><small>${i===0?'PLAYER 01':'CPU 0'+i}</small></div><div class="health"><i style="width:${p.hp}%"></i></div><div class="hp">${p.hp} / 100 ${p.shield?' · SHIELD':''}${p.rage?' · RAGE':''}${p.jump?' · JUMP':''}${p.invisible?' · INVISIBLE':''}${p.frozen?' · FROZEN':''}${p.handbag?' · HANDBAG':''}</div></div>`).join('');$('#round').textContent=`ROUND ${String(g.round).padStart(2,'0')}`;
+function render(){const focusedKey=document.activeElement?.closest('#board .key'),allowed=moves(g.players[localSlot()]);$('#board').innerHTML=g.board.map((row,y)=>row.map((t,x)=>{const p=g.players.findIndex(p=>p.hp>0&&p.x===x&&p.y===y),ok=g.players[localSlot()].hp>0&&allowed.some(m=>m.x===x&&m.y===y);return `<button class="key ${classFor(t)} ${running&&ok?'reachable':''} ${selection?.x===x&&selection?.y===y?'selected':''}" data-x="${x}" data-y="${y}" aria-label="Column ${x+1}, row ${y+1}: ${tiles[t][1]}. Landing: ${tiles[preview(g,{x,y})]?.[1]||'new random tile'}" ${!running||!ok||busy||paused?'disabled':''}><span class="symbol">${tiles[t][0]}</span>${p>=0?`<span class="jelly ${p===localSlot()?'you':''} ${g.players[p].invisible?'invisible':''} ${g.players[p].frozen?'frozen':''} ${g.players[p].shield?'shielded':''} ${g.players[p].rage?'enraged':''} ${g.players[p].jump?'boosted':''}">${jelly(p)}</span>`:''}</button>`;}).join('')).join('');
+$('#players').innerHTML=g.players.map((p,i)=>`<div class="player ${p.hp<=0?'dead':''}" style="--color:${colors[i]}"><div class="avatar">${jelly(i)}</div><div class="name"><span style="color:${colors[i]}">${p.name}</span><small>${online?'PLAYER 0'+(i+1):i===0?'PLAYER 01':'CPU 0'+i}</small></div><div class="health"><i style="width:${p.hp}%"></i></div><div class="hp">${p.hp} / 100 ${p.shield?' · SHIELD':''}${p.rage?' · RAGE':''}${p.jump?' · JUMP':''}${p.invisible?' · INVISIBLE':''}${p.frozen?' · FROZEN':''}${p.handbag?' · HANDBAG':''}</div></div>`).join('');$('#round').textContent=`ROUND ${String(g.round).padStart(2,'0')}`;
 if(focusedKey){const {x,y}=selection||focusedKey.dataset;$('#board').querySelector(`[data-x="${x}"][data-y="${y}"]:not(:disabled)`)?.focus({preventScroll:true});}}
 function beep(f=440){if(!sound)return;audio??=new AudioContext();audio.resume();const o=audio.createOscillator(),v=audio.createGain();o.connect(v);v.connect(audio.destination);o.frequency.value=f;v.gain.setValueAtTime(.06,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.15);o.start();o.stop(audio.currentTime+.15);}
 function start(){g=createGame();running=true;paused=false;busy=false;selection=null;time=turnSeconds($('#difficulty').value);$('#overlay').hidden=true;$('#pause').disabled=false;$('#pause').textContent='Ⅱ';$('#difficulty').disabled=true;$('#hint').textContent='Select a key · Space to jump early';$('#status').textContent=`Choose your landing · ${Math.ceil(time)}s`;$('#timebar').style.width='100%';render();beep();}
-function finish(){let points=0;try{points=Number(localStorage.getItem('jelly-points'))||0;if(g.winner==='You'){points+=100;localStorage.setItem('jelly-points',String(points));}}catch{}updateRank();$('#hint').textContent=`${rankFor(points)} · ${points} local points (+100 per win)`;running=false;$('#pause').disabled=true;$('#difficulty').disabled=false;$('#overlay').innerHTML=`<div class="splash"><div class="splash-jellies">${jelly(g.winner==='You'?0:1)}</div><p class="eyebrow">BATTLE COMPLETE · ${g.round-1} ROUNDS</p><h2>${g.winner==='You'?'You’re the <em>last jelly!</em>':g.winner===null?'A squishy <em>stalemate.</em>':'You’ve been <em>outbounced.</em>'}</h2><p>${g.winner==='You'?'A little strategy goes a long way.':'Try again. Keep an eye on the row above your landing.'}</p><button id="again" class="primary">PLAY AGAIN ↗</button></div>`;$('#overlay').hidden=false;$('#again').onclick=start;render();}
+function finish(){if(online){running=false;$('#overlay').innerHTML=`<div class="splash"><p class="eyebrow">ONLINE BATTLE COMPLETE</p><h2>${g.winner?g.winner+' wins!':'A draw!'}</h2><p>Return to the lobby for a rematch.</p><button id="online-rematch" class="primary">OPEN LOBBY</button></div>`;$('#overlay').hidden=false;$('#online-rematch').onclick=()=>$('#networkdialog').showModal();render();return;}let points=0;try{points=Number(localStorage.getItem('jelly-points'))||0;if(g.winner==='You'){points+=100;localStorage.setItem('jelly-points',String(points));}}catch{}updateRank();$('#hint').textContent=`${rankFor(points)} · ${points} local points (+100 per win)`;running=false;$('#pause').disabled=true;$('#difficulty').disabled=false;$('#overlay').innerHTML=`<div class="splash"><div class="splash-jellies">${jelly(g.winner==='You'?0:1)}</div><p class="eyebrow">BATTLE COMPLETE · ${g.round-1} ROUNDS</p><h2>${g.winner==='You'?'You’re the <em>last jelly!</em>':g.winner===null?'A squishy <em>stalemate.</em>':'You’ve been <em>outbounced.</em>'}</h2><p>${g.winner==='You'?'A little strategy goes a long way.':'Try again. Keep an eye on the row above your landing.'}</p><button id="again" class="primary">PLAY AGAIN ↗</button></div>`;$('#overlay').hidden=false;$('#again').onclick=start;render();}
 async function animateActions(effects){
  if(!effects?.length)return;
  const board=$('#board'),layer=document.createElement('div');
@@ -61,14 +63,15 @@ async function animateActions(effects){
  }
  await Promise.all(animations);for(const sprite of teleportSprites)sprite.style.visibility='';layer.remove();
 }
-function jump(){
+function jump(received=null){
   if(!running||paused||busy)return;
+  if(online&&!received){submitOnlineMove();return;}
   busy=true;
   $('#status').textContent='Everybody jump!';
   // Resolve once on a separate state so AI choices and collision destinations
   // are identical in the animation and the committed turn.
-  const next=structuredClone(g);
-  resolve(next,selection||{x:g.players[0].x,y:g.players[0].y},$('#difficulty').value);
+  const next=received||structuredClone(g);
+  if(!received)resolve(next,selection||{x:g.players[0].x,y:g.players[0].y},$('#difficulty').value);
   render();
   const board=$('#board');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -78,7 +81,8 @@ function jump(){
     const destination=next.landings[i];if(destination.x<0||destination.x>=15||destination.y<0||destination.y>=5)return;
     const source=board.querySelector(`[data-x="${p.x}"][data-y="${p.y}"]`);
     const target=board.querySelector(`[data-x="${destination.x}"][data-y="${destination.y}"]`);
-    const sprite=source.querySelector('.jelly');
+    if(!source||!target)return;
+    const sprite=source.querySelector('.jelly');if(!sprite)return;
     source.classList.add('departing');
     sprite.style.setProperty('--jump-x',`${target.offsetLeft-source.offsetLeft}px`);
     sprite.style.setProperty('--jump-y',`${target.offsetTop-source.offsetTop}px`);
@@ -100,20 +104,70 @@ function jump(){
     $('#hint').textContent=g.events.join(' · ');$('#hint').title=g.events.join('\n');
     render();
     $('#status').textContent='Actions resolving…';
-    await animateActions(g.effects);busy=false;render();
+    await animateActions(g.effects);busy=false;render();if(onlineLatest&&onlineLatest.round>g.round){const pending=onlineLatest;onlineLatest=null;jump(pending);return;}
     if(g.over)finish();else $('#status').textContent=paused?'Paused — take your time':`Choose your landing · ${Math.ceil(time)}s`;
   },duration);
 }
 $('#board').addEventListener('click',e=>{const b=e.target.closest('.key');if(!b||b.disabled)return;selection={x:+b.dataset.x,y:+b.dataset.y};const t=preview(g,selection);$('#hint').textContent=`Landing on: ${tiles[t]?.[1]||'a new random tile'} · Press Space to jump`;beep(320);render();});
-$('#start').onclick=start;$('#restart').onclick=()=>{if(busy)return;start();};$('#pause').onclick=()=>{if(!running)return;paused=!paused;$('#pause').textContent=paused?'▶':'Ⅱ';$('#pause').setAttribute('aria-label',paused?'Resume game':'Pause game');$('#status').textContent=paused?'Paused — take your time':'Choose your landing';if(!busy)render();};
+$('#start').onclick=start;$('#restart').onclick=()=>{if(online){$('#networkdialog').showModal();return;}if(busy)return;start();};$('#pause').onclick=()=>{if(online||!running)return;paused=!paused;$('#pause').textContent=paused?'▶':'Ⅱ';$('#pause').setAttribute('aria-label',paused?'Resume game':'Pause game');$('#status').textContent=paused?'Paused — take your time':'Choose your landing';if(!busy)render();};
 $('#sound').onclick=()=>{sound=!sound;$('#sound').textContent=sound?'Sound on ♫':'Sound off ♫';$('#sound').setAttribute('aria-label',sound?'Disable sound':'Enable sound');beep();};$('#fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('.arena').requestFullscreen();}catch{$('#hint').textContent='Fullscreen is unavailable in this browser.';}};
-let resumeAfterHelp=false;$('#help').onclick=()=>{resumeAfterHelp=running&&!paused;if(resumeAfterHelp)$('#pause').click();$('#helpdialog').showModal();};function closeHelp(){$('#helpdialog').close();}$('.close').onclick=closeHelp;$('.close-help').onclick=closeHelp;$('#helpdialog').addEventListener('close',()=>{if(resumeAfterHelp&&paused)$('#pause').click();});
+let resumeAfterHelp=false;$('#help').onclick=()=>{resumeAfterHelp=!online&&running&&!paused;if(resumeAfterHelp)$('#pause').click();$('#helpdialog').showModal();};function closeHelp(){$('#helpdialog').close();}$('.close').onclick=closeHelp;$('.close-help').onclick=closeHelp;$('#helpdialog').addEventListener('close',()=>{if(resumeAfterHelp&&paused)$('#pause').click();});
 $('#tileguide').innerHTML=Object.entries(tiles).filter(([k])=>k!=='empty').map(([k,v])=>`<div class="tile-entry ${classFor(k)}"><span>${v[0]}</span><b>${v[1]}</b><small>${tileDetails[k]}</small></div>`).join('');$('#mascots').innerHTML=[1,0,2,3].map(jelly).join('');
 document.addEventListener('keydown',e=>{
  const focused=document.activeElement,boardKey=focused?.closest('#board .key');
- if(!running||paused||busy||$('#helpdialog').open||(['SELECT','BUTTON','INPUT','TEXTAREA'].includes(focused?.tagName)||focused?.isContentEditable)&&!boardKey)return;
- const landing=boardKey?{x:+boardKey.dataset.x,y:+boardKey.dataset.y}:selection||g.players[0];
+ if(!running||paused||busy||$('#networkdialog')?.open||$('#helpdialog').open||(['SELECT','BUTTON','INPUT','TEXTAREA'].includes(focused?.tagName)||focused?.isContentEditable)&&!boardKey)return;
+ const landing=boardKey?{x:+boardKey.dataset.x,y:+boardKey.dataset.y}:selection||g.players[localSlot()];
  if(e.code==='Space'){e.preventDefault();selection=landing;jump();}
- if(e.key.startsWith('Arrow')){e.preventDefault();const n={x:landing.x+(e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0),y:landing.y+(e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0)};if(moves(g.players[0]).some(m=>m.x===n.x&&m.y===n.y)){selection=n;render();}}
+ if(e.key.startsWith('Arrow')){e.preventDefault();const n={x:landing.x+(e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0),y:landing.y+(e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0)};if(moves(g.players[localSlot()]).some(m=>m.x===n.x&&m.y===n.y)){selection=n;render();}}
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused&&!busy)$('#pause').click();});setInterval(()=>{if(!running||paused||busy)return;time=Math.max(0,time-.1);$('#timebar').style.width=`${time/turnSeconds($('#difficulty').value)*100}%`;$('#status').textContent=`${selection?'Landing selected':'Choose your landing'} · ${Math.ceil(time)}s`;if(time<=0)jump();},100);render();
+document.addEventListener('visibilitychange',()=>{if(!online&&document.hidden&&running&&!paused&&!busy)$('#pause').click();});setInterval(()=>{if(!running||paused||busy)return;if(online){const seconds=Math.max(0,(online.deadline-Date.now()+online.clockOffset)/1000);$('#timebar').style.width=`${Math.min(100,seconds/12*100)}%`;$('#status').textContent=g.players[localSlot()].hp<=0?'Eliminated — watching the battle':`${online.submitted?.includes(localSlot())?'Jump locked':'Choose a key · Lock jump'} · ${Math.ceil(seconds)}s`;return;}time=Math.max(0,time-.1);$('#timebar').style.width=`${time/turnSeconds($('#difficulty').value)*100}%`;$('#status').textContent=`${selection?'Landing selected':'Choose your landing'} · ${Math.ceil(time)}s`;if(time<=0)jump();},100);render();
+
+async function roomCall(action,data,code=online?.code){
+ const response=await fetch(`/api/rooms/${code}/${action}`,{method:data===undefined?'GET':'POST',headers:{'Authorization':`Bearer ${online.token}`,...(data!==undefined?{'Content-Type':'application/json'}:{})},...(data!==undefined?{body:JSON.stringify(data)}:{})});
+ const result=await response.json();if(!response.ok)throw Error(result.error||'Room request failed.');return result;
+}
+function showRoom(state){
+ const rankBadge=$('#rank');if(rankBadge)rankBadge.hidden=true;
+ const modeLabel=$('.mode label');if(modeLabel)modeLabel.textContent='ONLINE · FOUR HUMAN PLAYERS';
+ online.slot=state.slot;online.deadline=state.deadline;online.clockOffset=Date.now()-state.serverTime;online.submitted=state.submitted;
+ $('#room-seats').innerHTML=Array.from({length:4},(_,i)=>{const s=state.seats[i];return `<div style="color:${colors[i]}"><b>${s?.name||'Waiting for a friend…'}</b><span>${s?`${i===state.host?'HOST · ':''}${s.connected?(s.ready?'READY':'NOT READY'):'RECONNECTING'}`:'EMPTY SEAT'}</span></div>`;}).join('');
+ $('#start-room').hidden=state.slot!==state.host;$('#start-room').disabled=state.seats.filter(s=>s?.ready&&s.connected).length!==4||!!(state.game&&!state.game.over);
+ $('#ready-room').disabled=!!(state.game&&!state.game.over);$('#ready-room').textContent=state.seats[state.slot]?.ready?'CANCEL READY':'READY';
+ $('#room-status').textContent=state.game&&!state.game.over?`Round ${state.game.round} · ${state.submitted.length} jumps locked`:'Waiting for four ready players.';
+ if(!state.game){
+  running=false;$('#overlay').innerHTML='<div class="splash"><p class="eyebrow">ONLINE ROOM</p><h2>Waiting for friends.</h2><p>Four players must ready up before the host starts.</p><button id="online-waiting" class="primary">OPEN LOBBY</button></div>';$('#overlay').hidden=false;$('#online-waiting').onclick=()=>$('#networkdialog').showModal();return;
+ }
+ const info=$('.under');if(info)info.firstElementChild.textContent=`YOU ARE ${['BLUE','VIOLET','AMBER','LIME'][state.slot]} · ${state.game.players[state.slot].name} · Choose a key and lock your jump.`;
+ if(!running&&!state.game.over||!online.started){online.started=true;g=state.game;running=!g.over;paused=false;busy=false;selection=null;$('#overlay').hidden=true;$('#pause').disabled=true;$('#difficulty').disabled=true;$('#lock-move').hidden=false;$('#hint').textContent='Online · Choose a key, then lock your jump';$('#networkdialog').close();render();if(g.over)finish();}
+ else if(state.game.round>g.round){if(busy)onlineLatest=state.game;else jump(state.game);}
+ $('#lock-move').disabled=busy||!running||g.players[localSlot()].hp<=0||Date.now()+(-online.clockOffset)<state.opensAt;
+}
+async function joinOnline(create){
+ if(onlineRequest)return;if(busy){$('#online-error').textContent='Wait for the current action to finish before joining a room.';return;}onlineRequest=true;$('#online-error').textContent='';
+ try{
+  let code=$('#room-code').value.trim().toLowerCase();
+  if(create){const response=await fetch('/api/rooms/create',{method:'POST'});if(!response.ok)throw Error('Online rooms require the Cloudflare server. Use npm run dev:online locally.');code=(await response.json()).code;}
+  if(!/^[a-f0-9]{12}$/.test(code))throw Error('Enter a valid 12-character room code.');
+  let token=sessionStorage.getItem(`jelly-room-${code}`);if(!token){token=crypto.randomUUID();sessionStorage.setItem(`jelly-room-${code}`,token);}
+  const previous=online;online={code,token,slot:0,started:false};
+  try{showRoom(await roomCall('join',{name:$('#online-name').value}));}catch(error){online=previous;throw error;}
+  $('#join-controls').hidden=true;$('#room-controls').hidden=false;$('#room-link').value=`${location.origin}/#room=${code}`;history.replaceState(null,'',`#room=${code}`);
+  clearTimeout(onlinePoll);pollOnline();
+ }catch(error){$('#online-error').textContent=error.message;}finally{onlineRequest=false;}
+}
+async function pollOnline(){
+ if(!online)return;
+ try{showRoom(await roomCall('state'));$('#online-error').textContent='';}
+ catch(error){$('#online-error').textContent=`Connection interrupted: ${error.message} Retrying…`;$('#status').textContent='Reconnecting to room…';}
+ finally{if(online)onlinePoll=setTimeout(pollOnline,900);}
+}
+async function submitOnlineMove(){if(onlineRequest||!online)return;onlineRequest=true;try{const p=g.players[localSlot()];showRoom(await roomCall('move',{round:g.round,target:selection||{x:p.x,y:p.y}}));$('#hint').textContent='Jump locked. Waiting for the other players.';}catch(error){$('#hint').textContent=error.message;}finally{onlineRequest=false;}}
+if($('#online-open')){
+ $('#online-open').onclick=()=>$('#networkdialog').showModal();$('#online-close').onclick=()=>$('#networkdialog').close();
+ $('#create-room').onclick=()=>joinOnline(true);$('#join-room').onclick=()=>joinOnline(false);$('#lock-move').onclick=()=>submitOnlineMove();
+ $('#ready-room').onclick=async()=>{try{showRoom(await roomCall('ready',{ready:$('#ready-room').textContent==='READY'}));}catch(e){$('#online-error').textContent=e.message;}};
+ $('#start-room').onclick=async()=>{try{showRoom(await roomCall('start',{}));}catch(e){$('#online-error').textContent=e.message;}};
+ $('#copy-room').onclick=async()=>{try{await navigator.clipboard.writeText($('#room-link').value);$('#room-status').textContent='Invite link copied.';}catch{$('#room-link').select();}};
+ $('#leave-room').onclick=async()=>{try{await roomCall('leave',{});clearTimeout(onlinePoll);online=null;history.replaceState(null,'',location.pathname);location.reload();}catch(e){$('#online-error').textContent=e.message;}};
+ const invited=location.hash.match(/^#room=([a-f0-9]{12})$/);if(invited){$('#room-code').value=invited[1];$('#networkdialog').showModal();try{if(sessionStorage.getItem(`jelly-room-${invited[1]}`))joinOnline(false);}catch{}}
+}

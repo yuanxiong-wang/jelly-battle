@@ -24,7 +24,7 @@ Action records come from resolved engine events. Strike (the Laser icon) uses a 
 
 ## Scope
 
-Single-player with three AI opponents. The wiki describes historical multiplayer availability, but does not specify its network protocol; online multiplayer is not implemented.
+Single-player with three AI opponents, plus private rooms for four human players. Online play uses a new authoritative room server, not the original Flash network protocol.
 
 ## Requested gameplay overrides
 
@@ -44,7 +44,9 @@ Pickup animations: Teleport records entry and exit positions plus the affected j
 | Six buffs | Acquisition, damage protection/reveal, movement restriction/extension, bonus removal and Rage checked. |
 | Utility, trap, healing | Teleport, mines, partial recovery and full recovery checked. |
 | Ranks | All thresholds tested; current rank and browser-local points are now visible during play. |
-| Multiplayer | Not implemented. This remains a single-player rebuild; historical availability is not a networking specification. |
+| Multiplayer | Four human players, invite lobby, ready/start, hidden move choices, authoritative turns, reconnect and rematches. New protocol. |
 | External links / site categories | Reference links retained; wiki navigation and site metadata are not game mechanics. |
 
-The article does not resolve the De-Bonus expiration sentence or specify exact healing, most durations, sequencing, randomness or scoring. The defaults above remain explicit. This audit does not establish byte-for-byte parity with the Flash game, and does not claim multiplayer completeness.
+The article does not resolve the De-Bonus expiration sentence or specify exact healing, most durations, sequencing, randomness or scoring. The defaults above remain explicit. This audit does not establish byte-for-byte parity with the Flash game, and does not claim compatibility with the original multiplayer service.
+
+Online turn rules: all four seats must be connected and ready to start. Shared 12-second turns resolve when all living humans lock or time expires; absent inputs hold position. An eliminated first seat does not end the match. No pause, AI substitution or local rank points in online mode. The server persists room state and hides opponents’ selections and invisible coordinates.

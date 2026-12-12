@@ -12,7 +12,7 @@ You are blue. Outlast three AI opponents on a 15 × 5 keyboard arena. Choose a k
 - Easy / Medium / Hard give you 15 / 12 / 8 seconds per turn.
 - Landing clashes trigger a Jelly Off: roll 1–10; the loser takes damage and is displaced.
 - Pause, sound effects, fullscreen, replay and an in-game field manual are included.
-- Ranks and points are stored locally in your browser. Single-player with three AI rivals; online multiplayer is not implemented.
+- Ranks and points are stored locally in your browser. Single-player has three AI rivals; private online rooms support four human players.
 
 | Color | Tiles |
 | --- | --- |
@@ -22,7 +22,7 @@ You are blue. Outlast three AI opponents on a 15 × 5 keyboard arena. Choose a k
 | Red — traps | Mines |
 | Green — healing | Health recovery, Super Jelly (full health) |
 
-Rules are audited against the [Flash Gaming Wiki](https://flashgaming.fandom.com/wiki/Jelly_Battle). See [the rules reference](docs/rules.md) for damage, durations, resolution order and implementation assumptions. Strike is intentionally row-only at the project owner’s request. Historical online multiplayer is not restored. Some original mechanics remain unverified; this remake does not claim exact source-code equivalence.
+Rules are audited against the [Flash Gaming Wiki](https://flashgaming.fandom.com/wiki/Jelly_Battle). See [the rules reference](docs/rules.md) for damage, durations, resolution order and implementation assumptions. Strike is intentionally row-only at the project owner’s request. Online rooms use a new server implementation. Some original mechanics remain unverified; this remake does not claim exact source-code equivalence.
 
 ## Run locally
 
@@ -64,7 +64,7 @@ The build publishes only `index.html`, `src/app.mjs`, `src/engine.mjs`, and `src
 - `scripts/build.mjs` — static asset packaging
 - `server.mjs` — local preview server
 
-Google Fonts are optional network resources with local font fallbacks. Gameplay has no backend dependency. The page is marked `noindex`.
+Google Fonts are optional network resources with local font fallbacks. Single-player needs no backend. Online play uses the Cloudflare Worker and one SQLite-backed Durable Object per room. The page is marked `noindex`.
 
 ## Credits
 
@@ -72,3 +72,23 @@ The original Jelly Battle was created by **20:20**. This is an unofficial remake
 
 - [Original game on Flash Museum](https://flashmuseum.net/game/jelly-battle-1xk/)
 - [Historical review and player discussion](https://games.jayisgames.com/review/jelly-battle.php)
+
+
+## Online multiplayer
+
+Click **Play with friends**, enter a name and create a room. Share its invite link with three friends. Each player joins and clicks **Ready**; the host starts the match. Choose a key and click **Lock jump** (or press Space). All living players locking their moves resolves the turn early; otherwise the server resolves at the shared 12-second deadline. Missing moves hold position. Eliminated players can watch until the last survivor wins. Ready up again in the lobby for a rematch.
+
+Moves and random combat results are validated and resolved on the server. Other players see who has locked, but not their selected keys. Clients poll the room every 900 ms; room state survives Worker restarts. Browser clocks are adjusted to the server deadline. Online play cannot be paused and does not award local single-player rank points.
+
+Refresh the same tab to reconnect automatically; its session token is kept in sessionStorage, never in the invite URL. Closing the tab can lose that seat. Lobby seats may be reclaimed after 60 seconds disconnected. Matches close after everyone has been disconnected for 90 seconds; rooms expire after a day without updates. Invite rooms have no account system or public matchmaking.
+
+For local multiplayer development:
+
+```sh
+npm ci
+npm run dev:online
+# Open http://localhost:8787 in four independent browser tabs or devices.
+node scripts/check-online.mjs http://localhost:8787
+```
+
+`npm run dev` remains a static, single-player-only preview. The Cloudflare deployment includes `worker/index.mjs`, the `ROOMS` Durable Object binding, and its SQLite migration. The API runs on `/api/*`; only browser assets are publicly served. Deploying online play provisions the room backend on your Cloudflare account.
