@@ -31,3 +31,20 @@ Single-player with three AI opponents. The wiki describes historical multiplayer
 Strike deals 25 damage only along the firing jelly’s row; columns are excluded from damage, animation and AI scoring. Freeze holds the chosen rival on the same key through their next resolution, including teleport and incoming collisions. A frozen jelly still receives tile effects and can attack. An ice outline and named event identify the target.
 
 Pickup animations: Teleport records entry and exit positions plus the affected jelly; paired portals shrink and restore the character. Shield and Rage retain a visible bubble/aura until their bonuses expire. Healing pulses report the actual recovered HP, capped at full health. Super Jelly, Invisible, De-Bonus, Triple Jump and Handbag acquisition have distinct activation cues. Reduced-motion mode uses short static cues instead of moving or expanding effects.
+
+## Full article audit — December 12, 2026
+
+| Article section | Rebuild status / verification |
+| --- | --- |
+| Identity and history | Original 20:20 attribution retained; Gamenet publication, Flash platform, 2007 release and preservation history describe the original, not features to reproduce in HTML5. |
+| Controls | Mouse selection implemented; keyboard support added. |
+| Turn loop | Four jellies, timed selection, simultaneous movement, board shift and collision handling covered by engine/UI tests. |
+| Difficulty | Three settings with decreasing selection time; seconds are local defaults. |
+| Six weapons | Damage, range, duration and targeting covered by tests; Strike retains the explicit horizontal-only override. Air Strike now shows a plane; Random Drop depicts its selected object. |
+| Six buffs | Acquisition, damage protection/reveal, movement restriction/extension, bonus removal and Rage checked. |
+| Utility, trap, healing | Teleport, mines, partial recovery and full recovery checked. |
+| Ranks | All thresholds tested; current rank and browser-local points are now visible during play. |
+| Multiplayer | Not implemented. This remains a single-player rebuild; historical availability is not a networking specification. |
+| External links / site categories | Reference links retained; wiki navigation and site metadata are not game mechanics. |
+
+The article does not resolve the De-Bonus expiration sentence or specify exact healing, most durations, sequencing, randomness or scoring. The defaults above remain explicit. This audit does not establish byte-for-byte parity with the Flash game, and does not claim multiplayer completeness.
