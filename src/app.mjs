@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s),colors=['#54d5ed','#d98ee4','#ffad43','#ced
 export function jelly(i){const c=colors[i];return `<svg viewBox="0 0 80 100" aria-hidden="true"><defs><radialGradient id="j${i}"><stop stop-color="#ffffff" stop-opacity=".8"/><stop offset=".3" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".65"/></radialGradient></defs><ellipse cx="40" cy="91" rx="25" ry="5" fill="#000" opacity=".22"/><path d="M25 39 Q14 19 29 12 Q44 4 53 19 Q60 29 53 39 Q61 42 67 36 Q78 30 77 40 Q75 48 62 53 Q61 68 54 75 L57 85 Q57 94 48 90 L40 78 L33 89 Q25 94 24 84 L26 73 Q18 67 18 54 Q3 54 4 44 Q6 37 14 43Z" fill="url(#j${i})" stroke="${c}" stroke-width="2"/><ellipse cx="32" cy="23" rx="7" ry="4" fill="white" opacity=".3"/><ellipse cx="35" cy="32" rx="2" ry="3" fill="#163630"/><ellipse cx="47" cy="32" rx="2" ry="3" fill="#163630"/><path d="M37 39 Q42 43 47 38" fill="none" stroke="#163630" stroke-width="2"/></svg>`;}
 let g=createGame(),running=false,paused=false,busy=false,selection=null,time=turnSeconds($('#difficulty').value),sound=false,audio;
 const classFor=tileCategory;
-function render(){const focusedKey=document.activeElement?.closest('#board .key'),allowed=moves(g.players[0]);$('#board').innerHTML=g.board.map((row,y)=>row.map((t,x)=>{const p=g.players.findIndex(p=>p.hp>0&&p.x===x&&p.y===y),ok=allowed.some(m=>m.x===x&&m.y===y);return `<button class="key ${classFor(t)} ${running&&ok?'reachable':''} ${selection?.x===x&&selection?.y===y?'selected':''}" data-x="${x}" data-y="${y}" aria-label="Column ${x+1}, row ${y+1}: ${tiles[t][1]}. Landing: ${tiles[preview(g,{x,y})]?.[1]||'new random tile'}" ${!running||!ok||busy||paused?'disabled':''}><span class="symbol">${tiles[t][0]}</span>${p>=0?`<span class="jelly ${p===0?'you':''} ${g.players[p].invisible?'invisible':''} ${g.players[p].frozen?'frozen':''}">${jelly(p)}</span>`:''}</button>`;}).join('')).join('');
+function render(){const focusedKey=document.activeElement?.closest('#board .key'),allowed=moves(g.players[0]);$('#board').innerHTML=g.board.map((row,y)=>row.map((t,x)=>{const p=g.players.findIndex(p=>p.hp>0&&p.x===x&&p.y===y),ok=allowed.some(m=>m.x===x&&m.y===y);return `<button class="key ${classFor(t)} ${running&&ok?'reachable':''} ${selection?.x===x&&selection?.y===y?'selected':''}" data-x="${x}" data-y="${y}" aria-label="Column ${x+1}, row ${y+1}: ${tiles[t][1]}. Landing: ${tiles[preview(g,{x,y})]?.[1]||'new random tile'}" ${!running||!ok||busy||paused?'disabled':''}><span class="symbol">${tiles[t][0]}</span>${p>=0?`<span class="jelly ${p===0?'you':''} ${g.players[p].invisible?'invisible':''} ${g.players[p].frozen?'frozen':''} ${g.players[p].shield?'shielded':''} ${g.players[p].rage?'enraged':''} ${g.players[p].jump?'boosted':''}">${jelly(p)}</span>`:''}</button>`;}).join('')).join('');
 $('#players').innerHTML=g.players.map((p,i)=>`<div class="player ${p.hp<=0?'dead':''}" style="--color:${colors[i]}"><div class="avatar">${jelly(i)}</div><div class="name"><span style="color:${colors[i]}">${p.name}</span><small>${i===0?'PLAYER 01':'CPU 0'+i}</small></div><div class="health"><i style="width:${p.hp}%"></i></div><div class="hp">${p.hp} / 100 ${p.shield?' · SHIELD':''}${p.rage?' · RAGE':''}${p.jump?' · JUMP':''}${p.invisible?' · INVISIBLE':''}${p.frozen?' · FROZEN':''}${p.handbag?' · HANDBAG':''}</div></div>`).join('');$('#round').textContent=`ROUND ${String(g.round).padStart(2,'0')}`;
 if(focusedKey){const {x,y}=selection||focusedKey.dataset;$('#board').querySelector(`[data-x="${x}"][data-y="${y}"]:not(:disabled)`)?.focus({preventScroll:true});}}
 function beep(f=440){if(!sound)return;audio??=new AudioContext();audio.resume();const o=audio.createOscillator(),v=audio.createGain();o.connect(v);v.connect(audio.destination);o.frequency.value=f;v.gain.setValueAtTime(.06,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.15);o.start();o.stop(audio.currentTime+.15);}
@@ -14,7 +14,7 @@ async function animateActions(effects){
  const board=$('#board'),layer=document.createElement('div');
  layer.className='action-layer';layer.setAttribute('aria-hidden','true');board.append(layer);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const animations=[];let phase=0;
+ const animations=[],teleportSprites=[];let phase=0;
  for(const effect of effects||[]){
   const key=board.querySelector(`[data-x="${effect.x}"][data-y="${effect.y}"]`);if(!key)continue;
   if(effect.type!=='hit')phase++;
@@ -22,18 +22,36 @@ async function animateActions(effects){
   const node=document.createElement('div');node.className=`action-effect action-${effect.type}`;
   node.style.setProperty('--cx',`${x}px`);node.style.setProperty('--cy',`${y}px`);
   node.style.setProperty('--reach-x',`${key.offsetWidth*1.5+7}px`);node.style.setProperty('--reach-y',`${key.offsetHeight*1.5+7}px`);
-  if(effect.type==='laser')node.innerHTML='<i class="beam horizontal"></i>';
+  if(effect.type==='teleport'){
+   const destination=board.querySelector(`[data-x="${effect.toX}"][data-y="${effect.toY}"]`);
+   const dx=destination.offsetLeft-key.offsetLeft,dy=destination.offsetTop-key.offsetTop;
+   node.style.setProperty('--tx',`${dx}px`);node.style.setProperty('--ty',`${dy}px`);
+   node.innerHTML=`<i class="portal departure"></i><i class="portal arrival"></i><i class="portal-traveler">${jelly(effect.player)}</i>`;
+   const sprite=destination.querySelector('.jelly');if(sprite){sprite.style.visibility='hidden';teleportSprites.push(sprite);}
+  }
+  else if(effect.type==='laser')node.innerHTML='<i class="beam horizontal"></i>';
   else if(effect.type==='handbag')node.innerHTML='<i class="swing-trail"></i><i class="swing-arm"><svg viewBox="0 0 48 48"><path d="M15 17V12a9 9 0 0 1 18 0v5M7 17h34l-3 26H10Z" fill="#ff9ae6" stroke="#fff2fb" stroke-width="3"/></svg></i>';
+  else if(['heal','super'].includes(effect.type))node.innerHTML=`<i class="buff-ring"></i><b class="buff-label">${effect.type==='super'?'♥ SUPER JELLY':`✚ +${effect.amount} HP`}</b><i class="healing-sparks">✚ · ✚</i>`;
+  else if(effect.type==='shield')node.innerHTML='<i class="buff-ring shield-bubble">⬡</i><b class="buff-label">SHIELD</b>';
+  else if(effect.type==='rage')node.innerHTML='<i class="buff-ring rage-aura">♨</i><b class="buff-label">RAGE ×2</b>';
+  else if(effect.type==='jump')node.innerHTML='<i class="buff-ring">⇈</i><b class="buff-label">TRIPLE JUMP</b>';
+  else if(effect.type==='invisible')node.innerHTML='<i class="buff-ring vanish">◌</i><b class="buff-label">INVISIBLE</b>';
+  else if(effect.type==='cleanse')node.innerHTML='<i class="buff-ring cleanse-wave">×</i><b class="buff-label">DE-BONUS</b>';
+  else if(effect.type==='equip')node.innerHTML='<i class="buff-ring">▱</i><b class="buff-label">HANDBAG READY</b>';
   else if(effect.type==='freeze')node.textContent='❄ FROZEN';
   else if(effect.type==='hit')node.textContent=effect.blocked?'BLOCK':`−${effect.damage}`;
   else if(effect.type==='drop')node.textContent=['▰','▣','♬'][effect.object];
   layer.append(node);
-  const delay=reduced?0:Math.min(phase*95,1200),duration=reduced?100:650;
+  const delay=reduced?0:Math.min(phase*95,1200),duration=reduced?150:effect.type==='teleport'?900:800;
   const frames=effect.type==='hit'?[{opacity:0,transform:'translateY(0)'},{opacity:1,offset:.2},{opacity:0,transform:'translateY(-45px)'}]:[{opacity:0},{opacity:1,offset:.15},{opacity:1,offset:.65},{opacity:0}];
   animations.push(node.animate(frames,{delay,duration,fill:'both'}).finished);
+  if(!reduced){
+   const ring=node.querySelector('.buff-ring');if(ring)animations.push(ring.animate([{transform:'translate(-50%,-50%) scale(.3)',opacity:0},{transform:'translate(-50%,-50%) scale(1.15)',opacity:1,offset:.45},{transform:'translate(-50%,-50%) scale(1.6)',opacity:0}],{delay,duration,fill:'both'}).finished);
+   if(effect.type==='teleport')animations.push(node.querySelector('.portal-traveler').animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:'translate(0,0) scale(.1)',opacity:0,offset:.3},{transform:`translate(${node.style.getPropertyValue('--tx')},${node.style.getPropertyValue('--ty')}) scale(.1)`,opacity:0,offset:.6},{transform:`translate(${node.style.getPropertyValue('--tx')},${node.style.getPropertyValue('--ty')}) scale(1)`,opacity:1}],{delay,duration,fill:'both'}).finished);
+  }
   if(effect.type==='handbag'&&!reduced)animations.push(node.querySelector('.swing-arm').animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{delay,duration:600,fill:'both',easing:'linear'}).finished);
  }
- await Promise.all(animations);layer.remove();
+ await Promise.all(animations);for(const sprite of teleportSprites)sprite.style.visibility='';layer.remove();
 }
 function jump(){
   if(!running||paused||busy)return;

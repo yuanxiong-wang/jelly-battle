@@ -9,10 +9,10 @@ const source=(await readFile(new URL('./app.mjs',import.meta.url),'utf8'))
 
 function app(){
  const elements=new Map(),listeners={},timeouts=[],intervals=[];
- const document={activeElement:null,querySelector:s=>elements.get(s),addEventListener:(name,fn)=>listeners[name]=fn};
+ const document={createElement:()=>element('DIV'),activeElement:null,querySelector:s=>elements.get(s),addEventListener:(name,fn)=>listeners[name]=fn};
  function element(tagName='BUTTON',dataset={},isKey=false){
   const handlers={};
-  return {tagName,dataset,isKey,style:{setProperty(){}},classList:{add(){},remove(){}},
+  return {tagName,dataset,isKey,style:{setProperty(k,v){this[k]=v;},getPropertyValue(k){return this[k];}},offsetLeft:0,offsetTop:0,offsetWidth:40,offsetHeight:35,append(){},remove(){},animate(){return {finished:Promise.resolve()};},classList:{add(){},remove(){}},
    closest(){return isKey?this:null;},
    addEventListener:(name,fn)=>handlers[name]=fn,setAttribute(){},
    click(){this.onclick?.();},focus(){document.activeElement=this;},
@@ -82,3 +82,5 @@ test('Space commits the focused board key; background Space still jumps',async()
  await a.finishJump();assert.equal(a.run('g.players[0].x'),4);
  assert.equal(a.key(' ',null).defaultPrevented,true);assert.equal(a.run('busy'),true);
 });
+
+test('All pickup animation branches finish and restore the teleport sprite',async()=>{const a=app();await a.run("animateActions(['heal','super','shield','rage','jump','invisible','cleanse','equip','freeze','teleport'].map(type=>({type,x:2,y:2,toX:5,toY:2,player:0,amount:10})))");assert.equal(a.run('document.querySelector("#board").keys.length'),75);});

@@ -29,17 +29,17 @@ for(const p of g.players){if(p.hp<=0||!p.handbag)continue;g.effects.push({type:'
 for(const [q,n] of bags)hit(q,n);
 for(const p of g.players){p.shield=Math.max(0,p.shield-1);p.jump=Math.max(0,p.jump-1);p.rage=Math.max(0,p.rage-1);p.invisible=Math.max(0,p.invisible-1);p.frozen=Math.max(0,p.frozen-1);}
 // Teleports resolve before new defensive tiles and queued attacks.
-for(const p of g.players.filter(p=>p.hp>0)){if(!frozenAtStart.has(p)&&g.board[p.y][p.x]==='teleport'){const used=new Set(g.players.filter(q=>q!==p&&q.hp>0).map(q=>q.y*COLS+q.x));const free=Array.from({length:75},(_,n)=>n).filter(n=>!used.has(n));const n=free[Math.floor(rng()*free.length)];p.x=n%COLS;p.y=Math.floor(n/COLS);g.events.push(`${p.name} teleported.`);}}
+for(const p of g.players.filter(p=>p.hp>0)){if(!frozenAtStart.has(p)&&g.board[p.y][p.x]==='teleport'){const used=new Set(g.players.filter(q=>q!==p&&q.hp>0).map(q=>q.y*COLS+q.x));const free=Array.from({length:75},(_,n)=>n).filter(n=>!used.has(n));const n=free[Math.floor(rng()*free.length)];const from={x:p.x,y:p.y};p.x=n%COLS;p.y=Math.floor(n/COLS);g.effects.push({type:'teleport',...from,toX:p.x,toY:p.y,player:g.players.indexOf(p)});g.events.push(`${p.name} teleported.`);}}
 const actions=g.players.filter(p=>p.hp>0).map(p=>({p,t:g.board[p.y][p.x]}));
-for(const {p,t} of actions){if(t==='cleanse')g.players.filter(q=>q!==p).forEach(q=>{q.shield=0;q.jump=0;q.rage=0;q.invisible=0;q.handbag=0;});}
-for(const {p,t} of actions){if(t==='heal'){p.hp=Math.min(100,p.hp+25);g.events.push(`${p.name} recovered 25 HP.`);}if(t==='super'){p.hp=100;g.events.push(`${p.name} became Super Jelly — full health!`);}if(t==='invisible')p.invisible=3;if(t==='freeze'){const rivals=g.players.filter(q=>q!==p&&q.hp>0);if(rivals.length){const rival=rivals[Math.floor(rng()*rivals.length)];rival.frozen=1;g.effects.push({type:'freeze',x:rival.x,y:rival.y});g.events.push(`${p.name} froze ${rival.name} for the next turn.`);}}if(t==='shield')p.shield=3;if(t==='jump')p.jump=4;if(t==='rage')p.rage=3;if(t==='mine'){g.effects.push({type:'mine',x:p.x,y:p.y});hit(p,30);}}
+for(const {p,t} of actions){if(t==='cleanse'){g.effects.push({type:'cleanse',x:p.x,y:p.y});}if(t==='cleanse')g.players.filter(q=>q!==p).forEach(q=>{q.shield=0;q.jump=0;q.rage=0;q.invisible=0;q.handbag=0;});}
+for(const {p,t} of actions){if(p.hp<=0)continue;if(['heal','super','invisible','shield','jump','rage'].includes(t))g.effects.push({type:t,x:p.x,y:p.y,amount:Math.min(100-p.hp,t==='super'?100:25)});if(t==='heal'){p.hp=Math.min(100,p.hp+25);g.events.push(`${p.name} recovered 25 HP.`);}if(t==='super'){p.hp=100;g.events.push(`${p.name} became Super Jelly — full health!`);}if(t==='invisible')p.invisible=3;if(t==='freeze'){const rivals=g.players.filter(q=>q!==p&&q.hp>0);if(rivals.length){const rival=rivals[Math.floor(rng()*rivals.length)];rival.frozen=1;g.effects.push({type:'freeze',x:rival.x,y:rival.y});g.events.push(`${p.name} froze ${rival.name} for the next turn.`);}}if(t==='shield')p.shield=3;if(t==='jump')p.jump=4;if(t==='rage')p.rage=3;if(t==='mine'){g.effects.push({type:'mine',x:p.x,y:p.y});hit(p,30);}}
 const attacks=[];
 const priority={handbag:0,blast:1,laser:2,nuke:3,air:4,drop:4};
 for(const {p,t} of actions.sort((a,b)=>(priority[a.t]??-1)-(priority[b.t]??-1)||a.p.hp-b.p.hp||b.p.x-a.p.x)){
  if(p.hp<=0)continue;
  const enemies=g.players.filter(q=>q!==p&&q.hp>0),mult=p.rage?2:1;
  const attack=(q,n)=>attacks.push([q,n*mult]);
- if(t==='handbag')p.handbag=3;
+ if(t==='handbag'){p.handbag=3;g.effects.push({type:'equip',x:p.x,y:p.y});}
  if(['blast','laser','nuke'].includes(t))g.effects.push({type:t,x:p.x,y:p.y});
  if(t==='blast')for(const q of enemies){const d=Math.max(Math.abs(q.x-p.x),Math.abs(q.y-p.y));if(d<=3)attack(q,[40,40,30,20][d]);}
  if(t==='laser')for(const q of enemies)if(q.y===p.y)attack(q,25);

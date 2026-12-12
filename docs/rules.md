@@ -29,3 +29,5 @@ Single-player with three AI opponents. The wiki describes historical multiplayer
 ## Requested gameplay overrides
 
 Strike deals 25 damage only along the firing jelly’s row; columns are excluded from damage, animation and AI scoring. Freeze holds the chosen rival on the same key through their next resolution, including teleport and incoming collisions. A frozen jelly still receives tile effects and can attack. An ice outline and named event identify the target.
+
+Pickup animations: Teleport records entry and exit positions plus the affected jelly; paired portals shrink and restore the character. Shield and Rage retain a visible bubble/aura until their bonuses expire. Healing pulses report the actual recovered HP, capped at full health. Super Jelly, Invisible, De-Bonus, Triple Jump and Handbag acquisition have distinct activation cues. Reduced-motion mode uses short static cues instead of moving or expanding effects.
