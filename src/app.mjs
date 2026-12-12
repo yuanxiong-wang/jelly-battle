@@ -22,8 +22,9 @@ async function animateActions(effects){
   const node=document.createElement('div');node.className=`action-effect action-${effect.type}`;
   node.style.setProperty('--cx',`${x}px`);node.style.setProperty('--cy',`${y}px`);
   node.style.setProperty('--reach-x',`${key.offsetWidth*1.5+7}px`);node.style.setProperty('--reach-y',`${key.offsetHeight*1.5+7}px`);
-  if(effect.type==='laser')node.innerHTML='<i class="beam horizontal"></i><i class="beam vertical"></i>';
+  if(effect.type==='laser')node.innerHTML='<i class="beam horizontal"></i>';
   else if(effect.type==='handbag')node.innerHTML='<i class="swing-trail"></i><i class="swing-arm"><svg viewBox="0 0 48 48"><path d="M15 17V12a9 9 0 0 1 18 0v5M7 17h34l-3 26H10Z" fill="#ff9ae6" stroke="#fff2fb" stroke-width="3"/></svg></i>';
+  else if(effect.type==='freeze')node.textContent='❄ FROZEN';
   else if(effect.type==='hit')node.textContent=effect.blocked?'BLOCK':`−${effect.damage}`;
   else if(effect.type==='drop')node.textContent=['▰','▣','♬'][effect.object];
   layer.append(node);
@@ -47,7 +48,7 @@ function jump(){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const duration=reduced?0:650;
   g.players.forEach((p,i)=>{
-    if(p.hp<=0)return;
+    if(p.hp<=0||p.frozen)return;
     const destination=next.landings[i];if(destination.x<0||destination.x>=15||destination.y<0||destination.y>=5)return;
     const source=board.querySelector(`[data-x="${p.x}"][data-y="${p.y}"]`);
     const target=board.querySelector(`[data-x="${destination.x}"][data-y="${destination.y}"]`);

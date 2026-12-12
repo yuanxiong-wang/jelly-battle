@@ -20,8 +20,12 @@ The article leaves exact buff lifetimes, partial healing, countdown seconds, dis
 
 ## Visual effects
 
-Action records come from resolved engine events. Laser uses horizontal and vertical beams; Handbag uses a full circular swing; the other weapons and mines show impact flashes, with damage numbers or shield blocks. Reduced-motion preferences suppress the circular motion. Cosmetic effects do not change damage.
+Action records come from resolved engine events. Strike (the Laser icon) uses a horizontal beam only, as requested; Handbag uses a full circular swing; the other weapons and mines show impact flashes, with damage numbers or shield blocks. Reduced-motion preferences suppress the circular motion. Cosmetic effects do not change damage.
 
 ## Scope
 
 Single-player with three AI opponents. The wiki describes historical multiplayer availability, but does not specify its network protocol; online multiplayer is not implemented.
+
+## Requested gameplay overrides
+
+Strike deals 25 damage only along the firing jelly’s row; columns are excluded from damage, animation and AI scoring. Freeze holds the chosen rival on the same key through their next resolution, including teleport and incoming collisions. A frozen jelly still receives tile effects and can attack. An ice outline and named event identify the target.
