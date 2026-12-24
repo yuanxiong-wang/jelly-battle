@@ -38,7 +38,19 @@ test('Shield blocks Jelly Off damage and displacement stays on board',()=>{for(c
 test('Random Drop selects an opponent even when all are invisible',()=>{const g=blank();g.players.forEach(p=>p.frozen=1);g.players.slice(1).forEach(p=>p.invisible=3);g.board[1][2]='drop';resolve(g,{x:2,y:2},'easy',()=>0);assert.equal(g.players[0].hp,100);assert.equal(g.players[1].hp,75);assert.equal(g.players[1].invisible,0);});
 test('Frozen rival cannot teleport',()=>{const g=blank();g.players.forEach(p=>p.frozen=1);g.players[1].frozen=2;g.board[1][5]='teleport';resolve(g,{x:2,y:2},'easy',()=>0);assert.equal(g.players[1].x,5);assert.equal(g.players[1].y,2);assert.equal(g.players[1].frozen,1);});
 test('Strike hits the row, never the column',()=>{const g=blank();g.players.forEach(p=>p.frozen=1);Object.assign(g.players[1],{x:7,y:2});Object.assign(g.players[2],{x:2,y:4});g.board[1][2]='laser';resolve(g,{x:2,y:2},'easy',()=>0);assert.equal(g.players[1].hp,75);assert.equal(g.players[2].hp,100);});
-test('Blast distance falloff and Rage multiply each hit',()=>{for(const rage of [0,3]){const g=blank();g.players.forEach(p=>p.frozen=1);g.players[0].rage=rage;for(let i=1;i<4;i++)Object.assign(g.players[i],{x:2+i,y:2});g.board[1][2]='blast';resolve(g,{x:2,y:2},'easy',()=>0);assert.deepEqual(g.players.slice(1).map(p=>p.hp),rage?[20,40,60]:[60,70,80]);}});
+test('Blast distance falloff and Rage multiply each hit',()=>{for(const rage of [0,3]){const g=blank();g.players.forEach(p=>p.frozen=1);g.players[0].rage=rage;for(let i=1;i<4;i++)Object.assign(g.players[i],{x:2+i,y:2});g.board[1][2]='blast';resolve(g,{x:2,y:2},'easy',()=>0);assert.deepEqual(g.players.slice(1).map(p=>p.hp),rage?[20,40,60]:[60,70,80]);assert.equal(g.players[0].hp,100);assert.ok(g.events.every(event=>!event.startsWith('You −')));}});
+test('Blast, Nuke and Air Strike never damage the jelly that set them off',()=>{
+ const blast=blank();blast.players.forEach(p=>p.frozen=1);blast.players[1].x=3;blast.players[1].y=2;blast.board[1][2]='blast';
+ resolve(blast,{x:2,y:2},'easy',()=>0);
+ assert.equal(blast.players[0].hp,100);assert.equal(blast.players[1].hp,60);assert.ok(blast.events.includes("Violet −40 HP from You's Blast"));
+ const nuke=blank();nuke.players.forEach(p=>p.frozen=1);nuke.board[1][2]='nuke';
+ resolve(nuke,{x:2,y:2},'easy',()=>0);
+ assert.equal(nuke.players[0].hp,100);assert.deepEqual(nuke.players.slice(1).map(p=>p.hp),[70,70,70]);
+ const air=blank();air.players.forEach(p=>p.frozen=1);air.board[1][2]='air';
+ let calls=0;resolve(air,{x:2,y:2},'easy',()=>{calls++;return calls<=18?0:calls%2?2.5/15:0.5;});
+ assert.ok(air.effects.some(effect=>effect.type==='air'&&effect.x===2&&effect.y===2));
+ assert.equal(air.players[0].hp,100);assert.ok(air.events.every(event=>!event.startsWith('You −')));
+});
 test('Shield, Invisible, Rage, Jump and Handbag icons grant their bonuses',()=>{for(const [tile,field,value] of [['shield','shield',3],['invisible','invisible',3],['rage','rage',3],['jump','jump',4],['handbag','handbag',3]]){const g=blank();g.players.forEach(p=>p.frozen=1);g.board[1][2]=tile;resolve(g,{x:2,y:2},'easy',()=>0);assert.equal(g.players[0][field],value,tile);}});
 test('Teleport moves to a free key and activates healing at its destination',()=>{const g=blank();g.players[0].hp=30;g.board[1][2]='teleport';g.players.slice(1).forEach(p=>p.frozen=1);let calls=0;resolve(g,{x:2,y:2},'easy',()=>calls++===3?21/22:0);assert.equal(g.players[0].x,0);assert.equal(g.players[0].y,0);assert.equal(g.players[0].hp,100);});
 
