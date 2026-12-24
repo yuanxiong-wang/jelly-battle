@@ -89,9 +89,9 @@ test('Blast, Random Drop, Invisible, Shield, and Jelly Rage use drawn icons',()=
  const a=app(),guide=a.e('#tileguide').innerHTML;
  for(const mark of ['blast','drop','invisible','shield','rage','handbag'])assert.match(guide,new RegExp(`tile-icon`));
  assert.match(a.run('tileIcon("blast")'),/<circle /);
- assert.match(a.run('tileIcon("drop")'),/M27\.2 9\.6/);
+ assert.match(a.run('tileIcon("drop")'),/M20\.6 5\.4/);
  assert.match(a.run('tileIcon("invisible")'),/M1\.4 11\.2/);
- assert.match(a.run('tileIcon("shield")'),/M7\.1 17\.6/);
+ assert.match(a.run('tileIcon("shield")'),/M16 4\.2/);
  assert.match(a.run('tileIcon("rage")'),/fill-rule="evenodd"/);
  for(const glyph of ['✸','⇣','◌','⬡','♨'])assert.equal(guide.includes(glyph),false,glyph);
 });
