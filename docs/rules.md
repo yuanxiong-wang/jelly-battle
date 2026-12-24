@@ -20,7 +20,7 @@ The article leaves exact buff lifetimes, partial healing, countdown seconds, dis
 
 ## Visual effects
 
-Action records come from resolved engine events. Strike (the Laser icon) uses a horizontal beam only, as requested; Handbag uses a full circular swing; the other weapons and mines show impact flashes, with damage numbers or shield blocks. Reduced-motion preferences suppress the circular motion. Cosmetic effects do not change damage.
+Action records come from resolved engine events. Strike (the Laser icon) draws a horizontal beam and a vertical beam; Handbag uses a full circular swing; the other weapons and mines show impact flashes, with damage numbers or shield blocks. Reduced-motion preferences suppress the circular motion. Cosmetic effects do not change damage.
 
 ## Scope
 
@@ -30,7 +30,7 @@ Single-player with three AI opponents, plus private rooms for four human players
 
 Blast, Nuke, and Air Strike never damage the jelly that set them off. A bomb that lands on the caller leaves that jelly unharmed. Combat events name the source of each hit. Mines deal 30 damage to the jelly that steps on them.
 
-Strike deals 25 damage only along the firing jelly’s row; columns are excluded from damage, animation and AI scoring. Freeze holds the chosen rival on the same key through their next resolution, including teleport and incoming collisions. A frozen jelly still receives tile effects and can attack. An ice outline and named event identify the target.
+Strike deals 25 damage to rivals in the firing jelly’s row or column, matching the wiki Laser rule. Freeze holds the chosen rival on the same key through their next resolution, including teleport and incoming collisions. A frozen jelly still receives tile effects and can attack. An ice outline and named event identify the target.
 
 Pickup animations: Teleport records entry and exit positions plus the affected jelly; paired portals shrink and restore the character. Shield and Rage retain a visible bubble/aura until their bonuses expire. Healing pulses report the actual recovered HP, capped at full health. Super Jelly, Invisible, De-Bonus, Triple Jump and Handbag acquisition have distinct activation cues. Reduced-motion mode uses short static cues instead of moving or expanding effects.
 
@@ -42,7 +42,7 @@ Pickup animations: Teleport records entry and exit positions plus the affected j
 | Controls | Mouse selection implemented; keyboard support added. |
 | Turn loop | Four jellies, timed selection, simultaneous movement, board shift and collision handling covered by engine/UI tests. |
 | Difficulty | Three settings with decreasing selection time; seconds are local defaults. |
-| Six weapons | Damage, range, duration and targeting covered by tests; Strike retains the explicit horizontal-only override. Air Strike now shows a plane; Random Drop depicts its selected object. |
+| Six weapons | Damage, range, duration and targeting covered by tests; Strike hits both the row and the column. Air Strike now shows a plane; Random Drop depicts its selected object. |
 | Six buffs | Acquisition, damage protection/reveal, movement restriction/extension, bonus removal and Rage checked. |
 | Utility, trap, healing | Teleport, mines, partial recovery and full recovery checked. |
 | Ranks | All thresholds tested; current rank and browser-local points are now visible during play. |
