@@ -34,7 +34,7 @@ async function animateActions(effects){
    node.innerHTML=`<i class="portal departure"></i><i class="portal arrival"></i><i class="portal-traveler">${jelly(effect.player)}</i>`;
    const sprite=destination.querySelector('.jelly');if(sprite){sprite.style.visibility='hidden';teleportSprites.push(sprite);}
   }
-  else if(effect.type==='laser')node.innerHTML='<i class="beam horizontal"></i>';
+  else if(effect.type==='laser')node.innerHTML='<i class="beam horizontal"></i><i class="beam vertical"></i>';
   else if(effect.type==='handbag')node.innerHTML='<i class="swing-trail"></i><i class="swing-arm"><svg viewBox="0 0 48 48"><path d="M15 17V12a9 9 0 0 1 18 0v5M7 17h34l-3 26H10Z" fill="#ff9ae6" stroke="#fff2fb" stroke-width="3"/></svg></i>';
   else if(['heal','super'].includes(effect.type))node.innerHTML=`<i class="buff-ring"></i><b class="buff-label">${effect.type==='super'?'♥ SUPER JELLY':`✚ +${effect.amount} HP`}</b><i class="healing-sparks">✚ · ✚</i>`;
   else if(effect.type==='shield')node.innerHTML='<i class="buff-ring shield-bubble">⬡</i><b class="buff-label">SHIELD</b>';
