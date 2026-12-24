@@ -6,9 +6,11 @@ let g=createGame(),running=false,paused=false,busy=false,selection=null,time=tur
 let online=null,onlineRequest=false,onlinePoll=null,onlineQueue=[];
 const localSlot=()=>online?.slot??0;
 const classFor=tileCategory;
+const handbagIcon=`<svg class="tile-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M11 13V10.2C11 7.3 13.2 5 16 5s5 2.3 5 5.2V13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M6.2 13.2h19.6l-1.5 13.1c-.2 1.7-1.6 3-3.3 3H11c-1.7 0-3.1-1.3-3.3-3L6.2 13.2z" fill="currentColor"/><path d="M8.2 16.4h15.6" fill="none" stroke="#2a1524" stroke-width="1.3" opacity=".45"/><rect x="14.1" y="17.6" width="3.8" height="2.6" rx=".7" fill="#2a1524"/></svg>`;
+const tileIcon=t=>t==='handbag'?handbagIcon:tiles[t][0];
 function updateRank(){let points=0;try{points=Math.max(0,Number(localStorage.getItem('jelly-points'))||0);}catch{}const badge=$('#rank');if(badge)badge.textContent=`${rankFor(points)} · ${points} pts`;}
 updateRank();
-function render(){const focusedKey=document.activeElement?.closest('#board .key'),allowed=moves(g.players[localSlot()]);$('#board').innerHTML=g.board.map((row,y)=>row.map((t,x)=>{const p=g.players.findIndex(p=>p.hp>0&&p.x===x&&p.y===y),ok=g.players[localSlot()].hp>0&&allowed.some(m=>m.x===x&&m.y===y);return `<button class="key ${classFor(t)} ${running&&ok?'reachable':''} ${selection?.x===x&&selection?.y===y?'selected':''}" data-x="${x}" data-y="${y}" aria-label="Column ${x+1}, row ${y+1}: ${tiles[t][1]}. Landing: ${tiles[preview(g,{x,y})]?.[1]||'new random tile'}" ${!running||!ok||busy||paused?'disabled':''}><span class="symbol">${tiles[t][0]}</span>${p>=0?`<span class="jelly ${p===localSlot()?'you':''} ${g.players[p].invisible?'invisible':''} ${g.players[p].frozen?'frozen':''} ${g.players[p].shield?'shielded':''} ${g.players[p].rage?'enraged':''} ${g.players[p].jump?'boosted':''}">${jelly(p)}</span>`:''}</button>`;}).join('')).join('');
+function render(){const focusedKey=document.activeElement?.closest('#board .key'),allowed=moves(g.players[localSlot()]);$('#board').innerHTML=g.board.map((row,y)=>row.map((t,x)=>{const p=g.players.findIndex(p=>p.hp>0&&p.x===x&&p.y===y),ok=g.players[localSlot()].hp>0&&allowed.some(m=>m.x===x&&m.y===y);return `<button class="key ${classFor(t)} ${running&&ok?'reachable':''} ${selection?.x===x&&selection?.y===y?'selected':''}" data-x="${x}" data-y="${y}" aria-label="Column ${x+1}, row ${y+1}: ${tiles[t][1]}. Landing: ${tiles[preview(g,{x,y})]?.[1]||'new random tile'}" ${!running||!ok||busy||paused?'disabled':''}><span class="symbol">${tileIcon(t)}</span>${p>=0?`<span class="jelly ${p===localSlot()?'you':''} ${g.players[p].invisible?'invisible':''} ${g.players[p].frozen?'frozen':''} ${g.players[p].shield?'shielded':''} ${g.players[p].rage?'enraged':''} ${g.players[p].jump?'boosted':''}">${jelly(p)}</span>`:''}</button>`;}).join('')).join('');
 $('#players').innerHTML=g.players.map((p,i)=>`<div class="player ${p.hp<=0?'dead':''}" style="--color:${colors[i]}"><div class="avatar">${jelly(i)}</div><div class="name"><span style="color:${colors[i]}">${escapeHtml(p.name)}</span><small>${online?'PLAYER 0'+(i+1):i===0?'PLAYER 01':'CPU 0'+i}</small></div><div class="health"><i style="width:${p.hp}%"></i></div><div class="hp">${p.hp} / 100 ${p.shield?' · SHIELD':''}${p.rage?' · RAGE':''}${p.jump?' · JUMP':''}${p.invisible?' · INVISIBLE':''}${p.frozen?' · FROZEN':''}${p.handbag?' · HANDBAG':''}</div></div>`).join('');$('#round').textContent=`ROUND ${String(g.round).padStart(2,'0')}`;
 if(focusedKey){const {x,y}=selection||focusedKey.dataset;$('#board').querySelector(`[data-x="${x}"][data-y="${y}"]:not(:disabled)`)?.focus({preventScroll:true});}}
 function beep(f=440){if(!sound)return;audio??=new AudioContext();audio.resume();const o=audio.createOscillator(),v=audio.createGain();o.connect(v);v.connect(audio.destination);o.frequency.value=f;v.gain.setValueAtTime(.06,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.15);o.start();o.stop(audio.currentTime+.15);}
@@ -35,14 +37,14 @@ async function animateActions(effects){
    const sprite=destination.querySelector('.jelly');if(sprite){sprite.style.visibility='hidden';teleportSprites.push(sprite);}
   }
   else if(effect.type==='laser')node.innerHTML='<i class="beam horizontal"></i><i class="beam vertical"></i>';
-  else if(effect.type==='handbag')node.innerHTML='<i class="swing-trail"></i><i class="swing-arm"><svg viewBox="0 0 48 48"><path d="M15 17V12a9 9 0 0 1 18 0v5M7 17h34l-3 26H10Z" fill="#ff9ae6" stroke="#fff2fb" stroke-width="3"/></svg></i>';
+  else if(effect.type==='handbag')node.innerHTML=`<i class="swing-trail"></i><i class="swing-arm">${handbagIcon}</i>`;
   else if(['heal','super'].includes(effect.type))node.innerHTML=`<i class="buff-ring"></i><b class="buff-label">${effect.type==='super'?'♥ SUPER JELLY':`✚ +${effect.amount} HP`}</b><i class="healing-sparks">✚ · ✚</i>`;
   else if(effect.type==='shield')node.innerHTML='<i class="buff-ring shield-bubble">⬡</i><b class="buff-label">SHIELD</b>';
   else if(effect.type==='rage')node.innerHTML='<i class="buff-ring rage-aura">♨</i><b class="buff-label">RAGE ×2</b>';
   else if(effect.type==='jump')node.innerHTML='<i class="buff-ring">⇈</i><b class="buff-label">TRIPLE JUMP</b>';
   else if(effect.type==='invisible')node.innerHTML='<i class="buff-ring vanish">◌</i><b class="buff-label">INVISIBLE</b>';
   else if(effect.type==='cleanse')node.innerHTML='<i class="buff-ring cleanse-wave">×</i><b class="buff-label">DE-BONUS</b>';
-  else if(effect.type==='equip')node.innerHTML='<i class="buff-ring">▱</i><b class="buff-label">HANDBAG READY</b>';
+  else if(effect.type==='equip')node.innerHTML=`<i class="buff-ring">${handbagIcon}</i><b class="buff-label">HANDBAG READY</b>`;
   else if(effect.type==='freeze')node.textContent='❄ FROZEN';
   else if(effect.type==='hit')node.textContent=effect.blocked?'BLOCK':`−${effect.damage}`;
   else if(effect.type==='plane')node.textContent='✈';
@@ -97,7 +99,7 @@ function jump(received=null){
       const t=next.board[+key.dataset.y][+key.dataset.x];
       key.classList.remove('empty','attack','heal','mine','shield','buff','teleport');
       key.classList.add(classFor(t));
-      key.querySelector('.symbol').textContent=tiles[t][0];
+      key.querySelector('.symbol').innerHTML=tileIcon(t);
     });
   },duration/2);
   setTimeout(async()=>{
@@ -115,7 +117,7 @@ $('#board').addEventListener('click',e=>{const b=e.target.closest('.key');if(!b|
 $('#start').onclick=start;$('#restart').onclick=()=>{if(online){$('#networkdialog').showModal();return;}if(busy)return;start();};$('#pause').onclick=()=>{if(online||!running)return;paused=!paused;$('#pause').textContent=paused?'▶':'Ⅱ';$('#pause').setAttribute('aria-label',paused?'Resume game':'Pause game');$('#status').textContent=paused?'Paused — take your time':'Choose your landing';if(!busy)render();};
 $('#sound').onclick=()=>{sound=!sound;$('#sound').textContent=sound?'Sound on ♫':'Sound off ♫';$('#sound').setAttribute('aria-label',sound?'Disable sound':'Enable sound');beep();};$('#fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('.arena').requestFullscreen();}catch{$('#hint').textContent='Fullscreen is unavailable in this browser.';}};
 let resumeAfterHelp=false;$('#help').onclick=()=>{resumeAfterHelp=!online&&running&&!paused;if(resumeAfterHelp)$('#pause').click();$('#helpdialog').showModal();};function closeHelp(){$('#helpdialog').close();}$('.close').onclick=closeHelp;$('.close-help').onclick=closeHelp;$('#helpdialog').addEventListener('close',()=>{if(resumeAfterHelp&&paused)$('#pause').click();});
-$('#tileguide').innerHTML=Object.entries(tiles).filter(([k])=>k!=='empty').map(([k,v])=>`<div class="tile-entry ${classFor(k)}"><span>${v[0]}</span><b>${v[1]}</b><small>${tileDetails[k]}</small></div>`).join('');$('#mascots').innerHTML=[1,0,2,3].map(jelly).join('');
+$('#tileguide').innerHTML=Object.entries(tiles).filter(([k])=>k!=='empty').map(([k,v])=>`<div class="tile-entry ${classFor(k)}"><span>${tileIcon(k)}</span><b>${v[1]}</b><small>${tileDetails[k]}</small></div>`).join('');$('#mascots').innerHTML=[1,0,2,3].map(jelly).join('');
 document.addEventListener('keydown',e=>{
  const focused=document.activeElement,boardKey=focused?.closest('#board .key');
  if(!running||paused||busy||$('#networkdialog')?.open||$('#helpdialog').open||(['SELECT','BUTTON','INPUT','TEXTAREA'].includes(focused?.tagName)||focused?.isContentEditable)&&!boardKey)return;
