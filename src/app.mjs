@@ -6,9 +6,17 @@ let g=createGame(),running=false,paused=false,busy=false,selection=null,time=tur
 let online=null,onlineRequest=false,onlinePoll=null,onlineQueue=[];
 const localSlot=()=>online?.slot??0;
 const classFor=tileCategory;
+const handbagIcon=`<svg class="tile-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M11 13V10.2C11 7.3 13.2 5 16 5s5 2.3 5 5.2V13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M6.2 13.2h19.6l-1.5 13.1c-.2 1.7-1.6 3-3.3 3H11c-1.7 0-3.1-1.3-3.3-3L6.2 13.2z" fill="currentColor"/><path d="M8.2 16.4h15.6" fill="none" stroke="#2a1524" stroke-width="1.3" opacity=".45"/><rect x="14.1" y="17.6" width="3.8" height="2.6" rx=".7" fill="#2a1524"/></svg>`;
+const blastIcon=`<svg class="tile-icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="13.6" cy="19.4" r="8.4" fill="currentColor"/><path d="M18.2 12.4c.8-2 2.4-3.1 4.5-3.2.2-1.8 1.6-3.1 3.5-3.1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path fill="currentColor" d="M25.1 4.1 26.6 1.6l.8 2.7 2.7-.7-1.6 2.2 2 1.8-2.7-.1-.5 2.6-1.5-2.3-2.5.9 1.4-2.3-1.3-2.3z"/></svg>`;
+const dropIcon=`<svg class="tile-icon" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M20.6 5.4h6.2c1 0 1.8.8 1.8 1.8v8.2c0 1-.8 1.8-1.8 1.8h-6.2V5.4z"/><path fill="currentColor" d="M19.8 8.2h2.2v12.6h-3.4l-1.2 5.2c-.3 1.2-1.5 1.9-2.7 1.6-1.2-.3-1.9-1.5-1.6-2.7l1-4.3H8.8c-1.4 0-2.5-1.1-2.5-2.5 0-1.4 1.1-2.5 2.5-2.5h5.4l-2.8-3.2c-.8-.9-.7-2.3.3-3.1.9-.8 2.3-.7 3.1.3l3.4 4h1.6V8.2z"/><path fill="currentColor" d="M3.4 14.6h8.8c.8 0 1.5.7 1.5 1.5s-.7 1.5-1.5 1.5H3.4c-.8 0-1.5-.7-1.5-1.5s.7-1.5 1.5-1.5z"/></svg>`;
+const invisibleIcon=`<svg class="tile-icon" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M1.4 11.2h3.4c.4-1.5 1.5-2.3 3.2-2.3h4.1c1.7 0 2.8.9 3.2 2.3h1.4c.4-1.4 1.5-2.3 3.2-2.3h4.1c1.7 0 2.8.8 3.2 2.3h3.4v2.6h-2.2c-.3 3.2-2 4.9-4.9 4.9h-3.4c-2.2 0-3.6-1.3-4-3.8h-1.2c-.4 2.5-1.8 3.8-4 3.8H7.5c-2.9 0-4.6-1.7-4.9-4.9H1.4v-2.6z"/></svg>`;
+const shieldIcon=`<svg class="tile-icon" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 4.2c5.6 0 9.8 3.8 10.2 9.1H28c.8 0 1.4.6 1.4 1.4s-.6 1.4-1.4 1.4H4c-.8 0-1.4-.6-1.4-1.4S3.2 13.3 4 13.3h1.8C6.2 8 10.4 4.2 16 4.2z"/><path fill="currentColor" d="M7.4 17.5h17.2v2.1c0 3.4-2.6 6.1-6.4 6.8h-4.4c-3.8-.7-6.4-3.4-6.4-6.8v-2.1z"/><path fill="currentColor" d="M14.2 17.5h3.6v4.2h-3.6z"/></svg>`;
+const rageIcon=`<svg class="tile-icon" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M16 2.8a5.9 5.9 0 1 1 0 11.8 5.9 5.9 0 1 1 0-11.8zm0 2.8a3.1 3.1 0 1 0 0 6.2 3.1 3.1 0 0 0 0-6.2zM9 14.4a5.9 5.9 0 1 1 0 11.8 5.9 5.9 0 1 1 0-11.8zm0 2.8a3.1 3.1 0 1 0 0 6.2 3.1 3.1 0 0 0 0-6.2zM23 14.4a5.9 5.9 0 1 1 0 11.8 5.9 5.9 0 1 1 0-11.8zm0 2.8a3.1 3.1 0 1 0 0 6.2 3.1 3.1 0 0 0 0-6.2zM16 12.6a3.4 3.4 0 1 1 0 6.8 3.4 3.4 0 1 1 0-6.8zm0 1.8a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z"/></svg>`;
+const drawnIcons={handbag:handbagIcon,blast:blastIcon,drop:dropIcon,invisible:invisibleIcon,shield:shieldIcon,rage:rageIcon};
+const tileIcon=t=>drawnIcons[t]||tiles[t][0];
 function updateRank(){let points=0;try{points=Math.max(0,Number(localStorage.getItem('jelly-points'))||0);}catch{}const badge=$('#rank');if(badge)badge.textContent=`${rankFor(points)} · ${points} pts`;}
 updateRank();
-function render(){const focusedKey=document.activeElement?.closest('#board .key'),allowed=moves(g.players[localSlot()]);$('#board').innerHTML=g.board.map((row,y)=>row.map((t,x)=>{const p=g.players.findIndex(p=>p.hp>0&&p.x===x&&p.y===y),ok=g.players[localSlot()].hp>0&&allowed.some(m=>m.x===x&&m.y===y);return `<button class="key ${classFor(t)} ${running&&ok?'reachable':''} ${selection?.x===x&&selection?.y===y?'selected':''}" data-x="${x}" data-y="${y}" aria-label="Column ${x+1}, row ${y+1}: ${tiles[t][1]}. Landing: ${tiles[preview(g,{x,y})]?.[1]||'new random tile'}" ${!running||!ok||busy||paused?'disabled':''}><span class="symbol">${tiles[t][0]}</span>${p>=0?`<span class="jelly ${p===localSlot()?'you':''} ${g.players[p].invisible?'invisible':''} ${g.players[p].frozen?'frozen':''} ${g.players[p].shield?'shielded':''} ${g.players[p].rage?'enraged':''} ${g.players[p].jump?'boosted':''}">${jelly(p)}</span>`:''}</button>`;}).join('')).join('');
+function render(){const focusedKey=document.activeElement?.closest('#board .key'),allowed=moves(g.players[localSlot()]);$('#board').innerHTML=g.board.map((row,y)=>row.map((t,x)=>{const p=g.players.findIndex(p=>p.hp>0&&p.x===x&&p.y===y),ok=g.players[localSlot()].hp>0&&allowed.some(m=>m.x===x&&m.y===y);return `<button class="key ${classFor(t)} ${running&&ok?'reachable':''} ${selection?.x===x&&selection?.y===y?'selected':''}" data-x="${x}" data-y="${y}" aria-label="Column ${x+1}, row ${y+1}: ${tiles[t][1]}. Landing: ${tiles[preview(g,{x,y})]?.[1]||'new random tile'}" ${!running||!ok||busy||paused?'disabled':''}><span class="symbol">${tileIcon(t)}</span>${p>=0?`<span class="jelly ${p===localSlot()?'you':''} ${g.players[p].invisible?'invisible':''} ${g.players[p].frozen?'frozen':''} ${g.players[p].shield?'shielded':''} ${g.players[p].rage?'enraged':''} ${g.players[p].jump?'boosted':''}">${jelly(p)}</span>`:''}</button>`;}).join('')).join('');
 $('#players').innerHTML=g.players.map((p,i)=>`<div class="player ${p.hp<=0?'dead':''}" style="--color:${colors[i]}"><div class="avatar">${jelly(i)}</div><div class="name"><span style="color:${colors[i]}">${escapeHtml(p.name)}</span><small>${online?'PLAYER 0'+(i+1):i===0?'PLAYER 01':'CPU 0'+i}</small></div><div class="health"><i style="width:${p.hp}%"></i></div><div class="hp">${p.hp} / 100 ${p.shield?' · SHIELD':''}${p.rage?' · RAGE':''}${p.jump?' · JUMP':''}${p.invisible?' · INVISIBLE':''}${p.frozen?' · FROZEN':''}${p.handbag?' · HANDBAG':''}</div></div>`).join('');$('#round').textContent=`ROUND ${String(g.round).padStart(2,'0')}`;
 if(focusedKey){const {x,y}=selection||focusedKey.dataset;$('#board').querySelector(`[data-x="${x}"][data-y="${y}"]:not(:disabled)`)?.focus({preventScroll:true});}}
 function beep(f=440){if(!sound)return;audio??=new AudioContext();audio.resume();const o=audio.createOscillator(),v=audio.createGain();o.connect(v);v.connect(audio.destination);o.frequency.value=f;v.gain.setValueAtTime(.06,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.15);o.start();o.stop(audio.currentTime+.15);}
@@ -35,14 +43,14 @@ async function animateActions(effects){
    const sprite=destination.querySelector('.jelly');if(sprite){sprite.style.visibility='hidden';teleportSprites.push(sprite);}
   }
   else if(effect.type==='laser')node.innerHTML='<i class="beam horizontal"></i><i class="beam vertical"></i>';
-  else if(effect.type==='handbag')node.innerHTML='<i class="swing-trail"></i><i class="swing-arm"><svg viewBox="0 0 48 48"><path d="M15 17V12a9 9 0 0 1 18 0v5M7 17h34l-3 26H10Z" fill="#ff9ae6" stroke="#fff2fb" stroke-width="3"/></svg></i>';
+  else if(effect.type==='handbag')node.innerHTML=`<i class="swing-trail"></i><i class="swing-arm">${handbagIcon}</i>`;
   else if(['heal','super'].includes(effect.type))node.innerHTML=`<i class="buff-ring"></i><b class="buff-label">${effect.type==='super'?'♥ SUPER JELLY':`✚ +${effect.amount} HP`}</b><i class="healing-sparks">✚ · ✚</i>`;
-  else if(effect.type==='shield')node.innerHTML='<i class="buff-ring shield-bubble">⬡</i><b class="buff-label">SHIELD</b>';
-  else if(effect.type==='rage')node.innerHTML='<i class="buff-ring rage-aura">♨</i><b class="buff-label">RAGE ×2</b>';
+  else if(effect.type==='shield')node.innerHTML=`<i class="buff-ring shield-bubble">${shieldIcon}</i><b class="buff-label">SHIELD</b>`;
+  else if(effect.type==='rage')node.innerHTML=`<i class="buff-ring rage-aura">${rageIcon}</i><b class="buff-label">RAGE ×2</b>`;
   else if(effect.type==='jump')node.innerHTML='<i class="buff-ring">⇈</i><b class="buff-label">TRIPLE JUMP</b>';
-  else if(effect.type==='invisible')node.innerHTML='<i class="buff-ring vanish">◌</i><b class="buff-label">INVISIBLE</b>';
+  else if(effect.type==='invisible')node.innerHTML=`<i class="buff-ring vanish">${invisibleIcon}</i><b class="buff-label">INVISIBLE</b>`;
   else if(effect.type==='cleanse')node.innerHTML='<i class="buff-ring cleanse-wave">×</i><b class="buff-label">DE-BONUS</b>';
-  else if(effect.type==='equip')node.innerHTML='<i class="buff-ring">▱</i><b class="buff-label">HANDBAG READY</b>';
+  else if(effect.type==='equip')node.innerHTML=`<i class="buff-ring">${handbagIcon}</i><b class="buff-label">HANDBAG READY</b>`;
   else if(effect.type==='freeze')node.textContent='❄ FROZEN';
   else if(effect.type==='hit')node.textContent=effect.blocked?'BLOCK':`−${effect.damage}`;
   else if(effect.type==='plane')node.textContent='✈';
@@ -97,7 +105,7 @@ function jump(received=null){
       const t=next.board[+key.dataset.y][+key.dataset.x];
       key.classList.remove('empty','attack','heal','mine','shield','buff','teleport');
       key.classList.add(classFor(t));
-      key.querySelector('.symbol').textContent=tiles[t][0];
+      key.querySelector('.symbol').innerHTML=tileIcon(t);
     });
   },duration/2);
   setTimeout(async()=>{
@@ -115,7 +123,7 @@ $('#board').addEventListener('click',e=>{const b=e.target.closest('.key');if(!b|
 $('#start').onclick=start;$('#restart').onclick=()=>{if(online){$('#networkdialog').showModal();return;}if(busy)return;start();};$('#pause').onclick=()=>{if(online||!running)return;paused=!paused;$('#pause').textContent=paused?'▶':'Ⅱ';$('#pause').setAttribute('aria-label',paused?'Resume game':'Pause game');$('#status').textContent=paused?'Paused — take your time':'Choose your landing';if(!busy)render();};
 $('#sound').onclick=()=>{sound=!sound;$('#sound').textContent=sound?'Sound on ♫':'Sound off ♫';$('#sound').setAttribute('aria-label',sound?'Disable sound':'Enable sound');beep();};$('#fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('.arena').requestFullscreen();}catch{$('#hint').textContent='Fullscreen is unavailable in this browser.';}};
 let resumeAfterHelp=false;$('#help').onclick=()=>{resumeAfterHelp=!online&&running&&!paused;if(resumeAfterHelp)$('#pause').click();$('#helpdialog').showModal();};function closeHelp(){$('#helpdialog').close();}$('.close').onclick=closeHelp;$('.close-help').onclick=closeHelp;$('#helpdialog').addEventListener('close',()=>{if(resumeAfterHelp&&paused)$('#pause').click();});
-$('#tileguide').innerHTML=Object.entries(tiles).filter(([k])=>k!=='empty').map(([k,v])=>`<div class="tile-entry ${classFor(k)}"><span>${v[0]}</span><b>${v[1]}</b><small>${tileDetails[k]}</small></div>`).join('');$('#mascots').innerHTML=[1,0,2,3].map(jelly).join('');
+$('#tileguide').innerHTML=Object.entries(tiles).filter(([k])=>k!=='empty').map(([k,v])=>`<div class="tile-entry ${classFor(k)}"><span>${tileIcon(k)}</span><b>${v[1]}</b><small>${tileDetails[k]}</small></div>`).join('');$('#mascots').innerHTML=[1,0,2,3].map(jelly).join('');
 document.addEventListener('keydown',e=>{
  const focused=document.activeElement,boardKey=focused?.closest('#board .key');
  if(!running||paused||busy||$('#networkdialog')?.open||$('#helpdialog').open||(['SELECT','BUTTON','INPUT','TEXTAREA'].includes(focused?.tagName)||focused?.isContentEditable)&&!boardKey)return;
