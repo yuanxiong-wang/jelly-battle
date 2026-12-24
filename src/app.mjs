@@ -1,18 +1,19 @@
 import {createGame,moves,resolve,preview,tiles,tileCategory,tileDetails,turnSeconds,rankFor} from './engine.mjs';
 const $=s=>document.querySelector(s),colors=['#54d5ed','#d98ee4','#ffad43','#cedc58'];
+const escapeHtml=value=>String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 export function jelly(i){const c=colors[i];return `<svg viewBox="0 0 80 100" aria-hidden="true"><defs><radialGradient id="j${i}"><stop stop-color="#ffffff" stop-opacity=".8"/><stop offset=".3" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".65"/></radialGradient></defs><ellipse cx="40" cy="91" rx="25" ry="5" fill="#000" opacity=".22"/><path d="M25 39 Q14 19 29 12 Q44 4 53 19 Q60 29 53 39 Q61 42 67 36 Q78 30 77 40 Q75 48 62 53 Q61 68 54 75 L57 85 Q57 94 48 90 L40 78 L33 89 Q25 94 24 84 L26 73 Q18 67 18 54 Q3 54 4 44 Q6 37 14 43Z" fill="url(#j${i})" stroke="${c}" stroke-width="2"/><ellipse cx="32" cy="23" rx="7" ry="4" fill="white" opacity=".3"/><ellipse cx="35" cy="32" rx="2" ry="3" fill="#163630"/><ellipse cx="47" cy="32" rx="2" ry="3" fill="#163630"/><path d="M37 39 Q42 43 47 38" fill="none" stroke="#163630" stroke-width="2"/></svg>`;}
 let g=createGame(),running=false,paused=false,busy=false,selection=null,time=turnSeconds($('#difficulty').value),sound=false,audio;
-let online=null,onlineRequest=false,onlinePoll=null,onlineLatest=null;
+let online=null,onlineRequest=false,onlinePoll=null,onlineQueue=[];
 const localSlot=()=>online?.slot??0;
 const classFor=tileCategory;
 function updateRank(){let points=0;try{points=Math.max(0,Number(localStorage.getItem('jelly-points'))||0);}catch{}const badge=$('#rank');if(badge)badge.textContent=`${rankFor(points)} · ${points} pts`;}
 updateRank();
 function render(){const focusedKey=document.activeElement?.closest('#board .key'),allowed=moves(g.players[localSlot()]);$('#board').innerHTML=g.board.map((row,y)=>row.map((t,x)=>{const p=g.players.findIndex(p=>p.hp>0&&p.x===x&&p.y===y),ok=g.players[localSlot()].hp>0&&allowed.some(m=>m.x===x&&m.y===y);return `<button class="key ${classFor(t)} ${running&&ok?'reachable':''} ${selection?.x===x&&selection?.y===y?'selected':''}" data-x="${x}" data-y="${y}" aria-label="Column ${x+1}, row ${y+1}: ${tiles[t][1]}. Landing: ${tiles[preview(g,{x,y})]?.[1]||'new random tile'}" ${!running||!ok||busy||paused?'disabled':''}><span class="symbol">${tiles[t][0]}</span>${p>=0?`<span class="jelly ${p===localSlot()?'you':''} ${g.players[p].invisible?'invisible':''} ${g.players[p].frozen?'frozen':''} ${g.players[p].shield?'shielded':''} ${g.players[p].rage?'enraged':''} ${g.players[p].jump?'boosted':''}">${jelly(p)}</span>`:''}</button>`;}).join('')).join('');
-$('#players').innerHTML=g.players.map((p,i)=>`<div class="player ${p.hp<=0?'dead':''}" style="--color:${colors[i]}"><div class="avatar">${jelly(i)}</div><div class="name"><span style="color:${colors[i]}">${p.name}</span><small>${online?'PLAYER 0'+(i+1):i===0?'PLAYER 01':'CPU 0'+i}</small></div><div class="health"><i style="width:${p.hp}%"></i></div><div class="hp">${p.hp} / 100 ${p.shield?' · SHIELD':''}${p.rage?' · RAGE':''}${p.jump?' · JUMP':''}${p.invisible?' · INVISIBLE':''}${p.frozen?' · FROZEN':''}${p.handbag?' · HANDBAG':''}</div></div>`).join('');$('#round').textContent=`ROUND ${String(g.round).padStart(2,'0')}`;
+$('#players').innerHTML=g.players.map((p,i)=>`<div class="player ${p.hp<=0?'dead':''}" style="--color:${colors[i]}"><div class="avatar">${jelly(i)}</div><div class="name"><span style="color:${colors[i]}">${escapeHtml(p.name)}</span><small>${online?'PLAYER 0'+(i+1):i===0?'PLAYER 01':'CPU 0'+i}</small></div><div class="health"><i style="width:${p.hp}%"></i></div><div class="hp">${p.hp} / 100 ${p.shield?' · SHIELD':''}${p.rage?' · RAGE':''}${p.jump?' · JUMP':''}${p.invisible?' · INVISIBLE':''}${p.frozen?' · FROZEN':''}${p.handbag?' · HANDBAG':''}</div></div>`).join('');$('#round').textContent=`ROUND ${String(g.round).padStart(2,'0')}`;
 if(focusedKey){const {x,y}=selection||focusedKey.dataset;$('#board').querySelector(`[data-x="${x}"][data-y="${y}"]:not(:disabled)`)?.focus({preventScroll:true});}}
 function beep(f=440){if(!sound)return;audio??=new AudioContext();audio.resume();const o=audio.createOscillator(),v=audio.createGain();o.connect(v);v.connect(audio.destination);o.frequency.value=f;v.gain.setValueAtTime(.06,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.15);o.start();o.stop(audio.currentTime+.15);}
 function start(){g=createGame();running=true;paused=false;busy=false;selection=null;time=turnSeconds($('#difficulty').value);$('#overlay').hidden=true;$('#pause').disabled=false;$('#pause').textContent='Ⅱ';$('#difficulty').disabled=true;$('#hint').textContent='Select a key · Space to jump early';$('#status').textContent=`Choose your landing · ${Math.ceil(time)}s`;$('#timebar').style.width='100%';render();beep();}
-function finish(){if(online){running=false;$('#overlay').innerHTML=`<div class="splash"><p class="eyebrow">ONLINE BATTLE COMPLETE</p><h2>${g.winner?g.winner+' wins!':'A draw!'}</h2><p>Return to the lobby for a rematch.</p><button id="online-rematch" class="primary">OPEN LOBBY</button></div>`;$('#overlay').hidden=false;$('#online-rematch').onclick=()=>$('#networkdialog').showModal();render();return;}let points=0;try{points=Number(localStorage.getItem('jelly-points'))||0;if(g.winner==='You'){points+=100;localStorage.setItem('jelly-points',String(points));}}catch{}updateRank();$('#hint').textContent=`${rankFor(points)} · ${points} local points (+100 per win)`;running=false;$('#pause').disabled=true;$('#difficulty').disabled=false;$('#overlay').innerHTML=`<div class="splash"><div class="splash-jellies">${jelly(g.winner==='You'?0:1)}</div><p class="eyebrow">BATTLE COMPLETE · ${g.round-1} ROUNDS</p><h2>${g.winner==='You'?'You’re the <em>last jelly!</em>':g.winner===null?'A squishy <em>stalemate.</em>':'You’ve been <em>outbounced.</em>'}</h2><p>${g.winner==='You'?'A little strategy goes a long way.':'Try again. Keep an eye on the row above your landing.'}</p><button id="again" class="primary">PLAY AGAIN ↗</button></div>`;$('#overlay').hidden=false;$('#again').onclick=start;render();}
+function finish(){if(online){running=false;const closed=g.events?.includes('Room closed after all players disconnected.');$('#overlay').innerHTML=`<div class="splash"><p class="eyebrow">ONLINE BATTLE COMPLETE</p><h2>${closed?'Room closed.':g.winner?escapeHtml(g.winner)+' wins!':'A draw!'}</h2><p>${closed?'Everyone disconnected, so the match ended.':'Return to the lobby for a rematch.'}</p><button id="online-rematch" class="primary">OPEN LOBBY</button></div>`;$('#overlay').hidden=false;$('#online-rematch').onclick=()=>$('#networkdialog').showModal();render();return;}let points=0;try{points=Number(localStorage.getItem('jelly-points'))||0;if(g.winner==='You'){points+=100;localStorage.setItem('jelly-points',String(points));}}catch{}updateRank();$('#hint').textContent=`${rankFor(points)} · ${points} local points (+100 per win)`;running=false;$('#pause').disabled=true;$('#difficulty').disabled=false;$('#overlay').innerHTML=`<div class="splash"><div class="splash-jellies">${jelly(g.winner==='You'?0:1)}</div><p class="eyebrow">BATTLE COMPLETE · ${g.round-1} ROUNDS</p><h2>${g.winner==='You'?'You’re the <em>last jelly!</em>':g.winner===null?'A squishy <em>stalemate.</em>':'You’ve been <em>outbounced.</em>'}</h2><p>${g.winner==='You'?'A little strategy goes a long way.':'Try again. Keep an eye on the row above your landing.'}</p><button id="again" class="primary">PLAY AGAIN ↗</button></div>`;$('#overlay').hidden=false;$('#again').onclick=start;render();}
 async function animateActions(effects){
  if(!effects?.length)return;
  const board=$('#board'),layer=document.createElement('div');
@@ -104,7 +105,9 @@ function jump(received=null){
     $('#hint').textContent=g.events.join(' · ');$('#hint').title=g.events.join('\n');
     render();
     $('#status').textContent='Actions resolving…';
-    await animateActions(g.effects);busy=false;render();if(onlineLatest&&onlineLatest.round>g.round){const pending=onlineLatest;onlineLatest=null;jump(pending);return;}
+    await animateActions(g.effects);busy=false;render();
+    const pending=onlineQueue.shift();
+    if(pending){if(pending.round>g.round){jump(pending);return;}if(pending.over){g=pending;finish();return;}}
     if(g.over)finish();else $('#status').textContent=paused?'Paused — take your time':`Choose your landing · ${Math.ceil(time)}s`;
   },duration);
 }
@@ -129,8 +132,8 @@ async function roomCall(action,data,code=online?.code){
 function showRoom(state){
  const rankBadge=$('#rank');if(rankBadge)rankBadge.hidden=true;
  const modeLabel=$('.mode label');if(modeLabel)modeLabel.textContent='ONLINE · FOUR HUMAN PLAYERS';
- online.slot=state.slot;online.deadline=state.deadline;online.clockOffset=Date.now()-state.serverTime;online.submitted=state.submitted;
- $('#room-seats').innerHTML=Array.from({length:4},(_,i)=>{const s=state.seats[i];return `<div style="color:${colors[i]}"><b>${s?.name||'Waiting for a friend…'}</b><span>${s?`${i===state.host?'HOST · ':''}${s.connected?(s.ready?'READY':'NOT READY'):'RECONNECTING'}`:'EMPTY SEAT'}</span></div>`;}).join('');
+ online.slot=state.slot;online.deadline=state.deadline;online.opensAt=state.opensAt;online.clockOffset=Date.now()-state.serverTime;online.submitted=state.submitted;
+ $('#room-seats').innerHTML=Array.from({length:4},(_,i)=>{const s=state.seats[i];return `<div style="color:${colors[i]}"><b>${s?escapeHtml(s.name):'Waiting for a friend…'}</b><span>${s?`${i===state.host?'HOST · ':''}${s.connected?(s.ready?'READY':'NOT READY'):'RECONNECTING'}`:'EMPTY SEAT'}</span></div>`;}).join('');
  $('#start-room').hidden=state.slot!==state.host;$('#start-room').disabled=state.seats.filter(s=>s?.ready&&s.connected).length!==4||!!(state.game&&!state.game.over);
  $('#ready-room').disabled=!!(state.game&&!state.game.over);$('#ready-room').textContent=state.seats[state.slot]?.ready?'CANCEL READY':'READY';
  $('#room-status').textContent=state.game&&!state.game.over?`Round ${state.game.round} · ${state.submitted.length} jumps locked`:'Waiting for four ready players.';
@@ -138,9 +141,15 @@ function showRoom(state){
   running=false;$('#overlay').innerHTML='<div class="splash"><p class="eyebrow">ONLINE ROOM</p><h2>Waiting for friends.</h2><p>Four players must ready up before the host starts.</p><button id="online-waiting" class="primary">OPEN LOBBY</button></div>';$('#overlay').hidden=false;$('#online-waiting').onclick=()=>$('#networkdialog').showModal();return;
  }
  const info=$('.under');if(info)info.firstElementChild.textContent=`YOU ARE ${['BLUE','VIOLET','AMBER','LIME'][state.slot]} · ${state.game.players[state.slot].name} · Choose a key and lock your jump.`;
- if(!running&&!state.game.over||!online.started){online.started=true;g=state.game;running=!g.over;paused=false;busy=false;selection=null;$('#overlay').hidden=true;$('#pause').disabled=true;$('#difficulty').disabled=true;$('#lock-move').hidden=false;$('#hint').textContent='Online · Choose a key, then lock your jump';$('#networkdialog').close();render();if(g.over)finish();}
- else if(state.game.round>g.round){if(busy)onlineLatest=state.game;else jump(state.game);}
- $('#lock-move').disabled=busy||!running||g.players[localSlot()].hp<=0||Date.now()+(-online.clockOffset)<state.opensAt;
+ const turns=state.turns?.length?state.turns:[state.game];
+ if(!running&&!state.game.over||!online.started){online.started=true;onlineQueue=[];g=state.game;running=!g.over;paused=false;busy=false;selection=null;$('#overlay').hidden=true;$('#pause').disabled=true;$('#difficulty').disabled=true;$('#lock-move').hidden=false;$('#hint').textContent='Online · Choose a key, then lock your jump';$('#networkdialog').close();render();if(g.over)finish();}
+ else{
+  const pending=turns.filter(turn=>turn.round>g.round);
+  if(busy){for(const turn of pending)if(!onlineQueue.some(queued=>queued.round===turn.round))onlineQueue.push(turn);if(state.game.over&&state.game.round===g.round&&!onlineQueue.some(queued=>queued.over&&queued.round===g.round))onlineQueue.push(state.game);}
+  else if(pending.length){onlineQueue=pending.slice(1);if(state.game.over&&state.game.round>pending.at(-1).round)onlineQueue.push(state.game);jump(pending[0]);}
+  else if(state.game.over&&running){g=state.game;finish();}
+ }
+ $('#lock-move').disabled=busy||!running||g.players[localSlot()].hp<=0||online.submitted?.includes(localSlot())||Date.now()+(-online.clockOffset)<state.opensAt;
 }
 async function joinOnline(create){
  if(onlineRequest)return;if(busy){$('#online-error').textContent='Wait for the current action to finish before joining a room.';return;}onlineRequest=true;$('#online-error').textContent='';
@@ -161,7 +170,7 @@ async function pollOnline(){
  catch(error){$('#online-error').textContent=`Connection interrupted: ${error.message} Retrying…`;$('#status').textContent='Reconnecting to room…';}
  finally{if(online)onlinePoll=setTimeout(pollOnline,900);}
 }
-async function submitOnlineMove(){if(onlineRequest||!online)return;onlineRequest=true;try{const p=g.players[localSlot()];showRoom(await roomCall('move',{round:g.round,target:selection||{x:p.x,y:p.y}}));$('#hint').textContent='Jump locked. Waiting for the other players.';}catch(error){$('#hint').textContent=error.message;}finally{onlineRequest=false;}}
+async function submitOnlineMove(){if(onlineRequest||!online||online.submitted?.includes(localSlot()))return;if(Date.now()-online.clockOffset<online.opensAt)return;onlineRequest=true;try{const p=g.players[localSlot()];showRoom(await roomCall('move',{round:g.round,target:selection||{x:p.x,y:p.y}}));$('#hint').textContent='Jump locked. Waiting for the other players.';}catch(error){$('#hint').textContent=error.message;}finally{onlineRequest=false;}}
 if($('#online-open')){
  $('#online-open').onclick=()=>$('#networkdialog').showModal();$('#online-close').onclick=()=>$('#networkdialog').close();
  $('#create-room').onclick=()=>joinOnline(true);$('#join-room').onclick=()=>joinOnline(false);$('#lock-move').onclick=()=>submitOnlineMove();

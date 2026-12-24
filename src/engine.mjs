@@ -44,7 +44,7 @@ for(const {p,t} of actions.sort((a,b)=>(priority[a.t]??-1)-(priority[b.t]??-1)||
  if(t==='blast')for(const q of enemies){const d=Math.max(Math.abs(q.x-p.x),Math.abs(q.y-p.y));if(d<=3)attack(q,[40,40,30,20][d]);}
  if(t==='laser')for(const q of enemies)if(q.y===p.y)attack(q,25);
  if(t==='nuke')for(const q of enemies)attack(q,30);
- if(t==='air'){g.effects.push({type:'plane',x:0,y:p.y});const visible=enemies;for(let bomb=0;bomb<10;bomb++){const x=Math.floor(rng()*COLS),y=Math.floor(rng()*ROWS);g.effects.push({type:'air',x,y});for(const q of visible)if(q.x===x&&q.y===y)attack(q,30);}g.events.push(`${p.name} called an Air Strike.`);}
+ if(t==='air'){g.effects.push({type:'plane',x:0,y:p.y,player:g.players.indexOf(p)});const visible=enemies;for(let bomb=0;bomb<10;bomb++){const x=Math.floor(rng()*COLS),y=Math.floor(rng()*ROWS);g.effects.push({type:'air',x,y});for(const q of visible)if(q.x===x&&q.y===y)attack(q,30);}g.events.push(`${p.name} called an Air Strike.`);}
  if(t==='drop'){if(!enemies.length)continue;const q=enemies[Math.floor(rng()*enemies.length)];const object=Math.floor(rng()*3);g.effects.push({type:'drop',x:q.x,y:q.y,object});attack(q,[25,35,50][object]);g.events.push(`${p.name} dropped ${['an anvil','a ton of metal','a piano'][object]} on ${q.name}.`);}
  // Resolve in weapon priority order; an eliminated attacker cannot fire later.
  while(attacks.length){const [q,n]=attacks.shift();hit(q,n);}

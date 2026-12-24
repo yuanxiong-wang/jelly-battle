@@ -78,7 +78,7 @@ The original Jelly Battle was created by **20:20**. This is an unofficial remake
 
 Click **Play with friends**, enter a name and create a room. Share its invite link with three friends. Each player joins and clicks **Ready**; the host starts the match. Choose a key and click **Lock jump** (or press Space). All living players locking their moves resolves the turn early; otherwise the server resolves at the shared 12-second deadline. Missing moves hold position. Eliminated players can watch until the last survivor wins. Ready up again in the lobby for a rematch.
 
-Moves and random combat results are validated and resolved on the server. Other players see who has locked, but not their selected keys. Clients poll the room every 900 ms; room state survives Worker restarts. Browser clocks are adjusted to the server deadline. Online play cannot be paused and does not award local single-player rank points.
+Moves and random combat results are validated and resolved on the server. A locked jump stays locked for that turn. Other players see who has locked, but not their selected keys. After each resolve, clients have five seconds for the jump animation before the next lock window opens. Clients poll the room every 900 ms and can catch up on recent resolved turns; room state survives Worker restarts. Browser clocks are adjusted to the server deadline. Online play cannot be paused and does not award local single-player rank points. Invisible opponents stay hidden in coordinates, events and effects.
 
 Refresh the same tab to reconnect automatically; its session token is kept in sessionStorage, never in the invite URL. Closing the tab can lose that seat. Lobby seats may be reclaimed after 60 seconds disconnected. Matches close after everyone has been disconnected for 90 seconds; rooms expire after a day without updates. Invite rooms have no account system or public matchmaking.
 
@@ -91,4 +91,4 @@ npm run dev:online
 node scripts/check-online.mjs http://localhost:8787
 ```
 
-`npm run dev` remains a static, single-player-only preview. The Cloudflare deployment includes `worker/index.mjs`, the `ROOMS` Durable Object binding, and its SQLite migration. The API runs on `/api/*`; only browser assets are publicly served. Deploying online play provisions the room backend on your Cloudflare account.
+`npm run dev` remains a static, single-player-only preview. The Cloudflare deployment includes `worker/index.mjs`, the `ROOMS` and `REGISTRY` Durable Object bindings, and their SQLite migrations. The API runs on `/api/*`; only browser assets are publicly served. Room codes are issued by the registry, unknown codes are rejected, and create requests are rate limited. Deploying online play provisions the room backend on your Cloudflare account.
